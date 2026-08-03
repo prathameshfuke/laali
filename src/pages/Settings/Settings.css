@@ -1,0 +1,229 @@
+/* Settings Page Styles */
+
+.settings-page {
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-8);
+}
+
+.settings-page__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+}
+
+.settings-page__section-title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-4);
+  color: var(--color-ink);
+}
+
+.settings-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.settings-page__field:last-child {
+  margin-bottom: 0;
+}
+
+.settings-page__label {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.settings-page__input {
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  color: var(--color-ink);
+  width: 100%;
+}
+
+.settings-page__input:focus {
+  border-color: var(--color-accent-rose);
+  outline: none;
+}
+
+/* ── Stepper ── */
+.settings-page__stepper {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.settings-page__stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: var(--color-accent-rose);
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.settings-page__stepper button:hover {
+  background: var(--color-phase-menstrual-bg);
+}
+
+.settings-page__stepper span {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-body);
+}
+
+/* ── Radio Group ── */
+.settings-page__radio-group {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.settings-page__radio {
+  padding: var(--space-2) var(--space-5);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  background: var(--color-bg);
+  transition: all var(--duration-fast);
+}
+
+.settings-page__radio--active {
+  border-color: var(--color-accent-rose);
+  background: var(--color-phase-menstrual-bg);
+  color: var(--color-accent-rose);
+}
+
+.settings-page__divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: var(--space-3) 0;
+}
+
+/* ── Data ── */
+.settings-page__data-info {
+  font-size: var(--font-size-small);
+  margin-bottom: var(--space-3);
+}
+
+.settings-page__data-stats {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+  margin-bottom: var(--space-3);
+}
+
+.settings-page__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+/* ── Privacy ── */
+.settings-page__privacy-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+.settings-page__privacy-btn > div {
+  flex: 1;
+}
+
+.settings-page__privacy-btn span:first-child {
+  font-size: 1.5rem;
+}
+
+.settings-page__privacy-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-page__privacy-content h3 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  margin-top: var(--space-2);
+}
+
+.settings-page__privacy-content p {
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+  line-height: var(--line-height-relaxed);
+}
+
+.settings-page__privacy-content ul {
+  padding-left: var(--space-5);
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+  line-height: var(--line-height-relaxed);
+}
+
+/* ── Delete ── */
+.settings-page__delete-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.settings-page__delete-confirm p {
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+}
+
+.settings-page__delete-actions {
+  display: flex;
+  gap: var(--space-3);
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.settings-page__delete-actions .btn {
+  flex: 1;
+}
+
+/* ── About ── */
+.settings-page__about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+
+.settings-page__logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: var(--space-1);
+}

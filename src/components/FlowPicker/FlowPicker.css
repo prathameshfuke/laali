@@ -1,0 +1,60 @@
+/* Flow Picker Styles */
+
+.flow-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.flow-picker__label {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+}
+
+.flow-picker__options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.flow-picker__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg-card);
+  transition: all var(--duration-fast) var(--ease-smooth);
+  cursor: pointer;
+}
+
+.flow-picker__option:hover {
+  border-color: var(--color-accent-rose-light);
+  background: var(--color-phase-menstrual-bg);
+}
+
+.flow-picker__option--active {
+  border-color: var(--color-accent-rose);
+  background: var(--color-phase-menstrual-bg);
+  box-shadow: var(--shadow-glow-rose);
+}
+
+.flow-picker__option-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.flow-picker__option--active .flow-picker__option-label {
+  color: var(--color-accent-rose);
+  font-weight: var(--font-weight-semibold);
+}
+
+.flow-picker__svg {
+  width: 32px;
+  height: 36px;
+}

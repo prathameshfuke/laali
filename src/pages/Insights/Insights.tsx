@@ -1,0 +1,322 @@
+/* ===========================
+   Laali Insights Page
+   Cycle trends, stats, and symptom patterns
+   =========================== */
+
+import { useRef, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Card } from '@/components/ui/Card';
+import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
+import { useCycleStore } from '@/stores/cycleStore';
+import './Insights.css';
+
+export function Insights() {
+  const { cycles, insights } = useCycleStore();
+  const [view, setView] = useState<'insights' | 'learn'>('insights');
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const completedCycles = cycles.filter(c => c.cycleLength !== undefined);
+  const hasEnoughData = completedCycles.length >= 2;
+
+  // Draw cycle length trend chart
+  useEffect(() => {
+    if (!hasEnoughData || !canvasRef.current) return;
+
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+
+    const w = rect.width;
+    const h = rect.height;
+    const padding = { top: 20, right: 20, bottom: 30, left: 40 };
+    const chartW = w - padding.left - padding.right;
+    const chartH = h - padding.top - padding.bottom;
+
+    const lengths = completedCycles.map(c => c.cycleLength!);
+    const minLen = Math.min(...lengths) - 2;
+    const maxLen = Math.max(...lengths) + 2;
+    const range = maxLen - minLen || 1;
+
+    // Y-axis labels
+    ctx.font = `${11}px "DM Sans", sans-serif`;
+    ctx.fillStyle = '#A89E96';
+    ctx.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) {
+      const val = Math.round(minLen + (range * i) / 4);
+      const y = padding.top + chartH - (chartH * i) / 4;
+      ctx.fillText(val.toString(), padding.left - 8, y + 4);
+
+      // Grid line
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(w - padding.right, y);
+      ctx.strokeStyle = '#EDE4D810';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // X-axis labels
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#A89E96';
+
+    // Draw organic line
+    const points: { x: number; y: number }[] = lengths.map((len, i) => ({
+      x: padding.left + (chartW * i) / (lengths.length - 1 || 1),
+      y: padding.top + chartH - (chartH * (len - minLen)) / range,
+    }));
+
+    // Add subtle noise to the line (hand-drawn feel)
+    if (points.length > 1) {
+      // Fill area under curve
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, h - padding.bottom);
+      points.forEach((p, i) => {
+        if (i === 0) {
+          ctx.lineTo(p.x, p.y);
+        } else {
+          // Smooth curve through points
+          const prev = points[i - 1];
+          const cpx = (prev.x + p.x) / 2;
+          ctx.quadraticCurveTo(prev.x + (cpx - prev.x) * 0.8, prev.y, cpx, (prev.y + p.y) / 2);
+          ctx.quadraticCurveTo(p.x - (p.x - cpx) * 0.8, p.y, p.x, p.y);
+        }
+      });
+      ctx.lineTo(points[points.length - 1].x, h - padding.bottom);
+      ctx.closePath();
+      const gradient = ctx.createLinearGradient(0, padding.top, 0, h - padding.bottom);
+      gradient.addColorStop(0, 'rgba(232, 135, 158, 0.15)');
+      gradient.addColorStop(1, 'rgba(232, 135, 158, 0)');
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      // Draw the line
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        if (i === 0) {
+          ctx.moveTo(p.x, p.y);
+        } else {
+          const prev = points[i - 1];
+          const cpx = (prev.x + p.x) / 2;
+          ctx.quadraticCurveTo(prev.x + (cpx - prev.x) * 0.8, prev.y, cpx, (prev.y + p.y) / 2);
+          ctx.quadraticCurveTo(p.x - (p.x - cpx) * 0.8, p.y, p.x, p.y);
+        }
+      });
+      ctx.strokeStyle = '#E8879E';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Draw dots
+      points.forEach((p, i) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#E8879E';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFF8F0';
+        ctx.fill();
+
+        // X label
+        ctx.fillStyle = '#A89E96';
+        ctx.font = `${10}px "DM Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`#${i + 1}`, p.x, h - padding.bottom + 16);
+      });
+    }
+  }, [hasEnoughData, completedCycles]);
+
+  // Top symptoms sorted by frequency
+  const topSymptoms = Object.entries(insights.symptomFrequency)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 8);
+
+  return (
+    <div className="insights-page">
+      <div className="insights-page__heading"><div><span>YOUR RHYTHM</span><h1 className="insights-page__title">{view === 'learn' ? 'Learn with Laali' : 'Insights'}</h1></div><div className="insights-page__tabs"><button className={view === 'insights' ? 'is-active' : ''} onClick={() => setView('insights')}>Know</button><button className={view === 'learn' ? 'is-active' : ''} onClick={() => setView('learn')}>Care</button></div></div>
+
+      {view === 'learn' ? <LearnHub /> : <>
+
+      {!hasEnoughData ? (
+        /* Empty state */
+        <motion.div
+          className="insights-page__empty"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <MascotDisplay state="neutral" size="lg" showLabel={false} />
+          <h2>Not enough data yet</h2>
+          <p className="text-muted">
+            Log at least 2 complete cycles to see trends and insights.
+            {cycles.length > 0 && ` You are on cycle #${cycles.length}.`}
+          </p>
+        </motion.div>
+      ) : (
+        <>
+          {/* Stats grid */}
+          <div className="insights-page__stats">
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              <Card variant="elevated" padding="md">
+                <div className="insights-page__stat">
+                  <span className="insights-page__stat-value text-display">
+                    {insights.averageCycleLength}
+                  </span>
+                  <span className="insights-page__stat-label">Avg cycle</span>
+                  <span className="insights-page__stat-unit">days</span>
+                </div>
+              </Card>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+              <Card variant="elevated" padding="md">
+                <div className="insights-page__stat">
+                  <span className="insights-page__stat-value text-display">
+                    {insights.averagePeriodLength}
+                  </span>
+                  <span className="insights-page__stat-label">Avg period</span>
+                  <span className="insights-page__stat-unit">days</span>
+                </div>
+              </Card>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+              <Card variant="elevated" padding="md">
+                <div className="insights-page__stat">
+                  <span className="insights-page__stat-value text-display">
+                    {insights.shortestCycle} to {insights.longestCycle}
+                  </span>
+                  <span className="insights-page__stat-label">Range</span>
+                  <span className="insights-page__stat-unit">days</span>
+                </div>
+              </Card>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+              <Card variant="elevated" padding="md">
+                <div className="insights-page__stat">
+                  <span className="insights-page__stat-value text-display">
+                    {insights.totalCycles}
+                  </span>
+                  <span className="insights-page__stat-label">Cycles</span>
+                  <span className="insights-page__stat-unit">tracked</span>
+                </div>
+              </Card>
+            </motion.div>
+          </div>
+
+          {/* Cycle length trend chart */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card variant="elevated" padding="md">
+              <h2 className="insights-page__chart-title">Cycle Length Trend</h2>
+              <canvas
+                ref={canvasRef}
+                className="insights-page__chart"
+                aria-label="Cycle length trend chart"
+              />
+            </Card>
+          </motion.div>
+
+          {/* Streak */}
+          {insights.streakDays > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+            >
+              <Card variant="outlined" padding="md">
+                <div className="insights-page__streak">
+                  <span className="insights-page__streak-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-rose)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <strong>{insights.streakDays} day streak!</strong>
+                    <p className="text-muted" style={{ fontSize: 'var(--font-size-small)' }}>
+                      You have logged every day.
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          )}
+
+          {/* Top symptoms */}
+          {topSymptoms.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+            >
+              <Card variant="elevated" padding="md">
+                <h2 className="insights-page__chart-title">Most Logged Symptoms</h2>
+                <div className="insights-page__symptoms">
+                  {topSymptoms.map(([symptom, count], i) => {
+                    const maxCount = topSymptoms[0][1] as number;
+                    return (
+                      <div key={symptom} className="insights-page__symptom-row">
+                        <span className="insights-page__symptom-name">{symptom}</span>
+                        <div className="insights-page__symptom-bar-bg">
+                          <motion.div
+                            className="insights-page__symptom-bar"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${(count / maxCount) * 100}%` }}
+                            transition={{ delay: 0.6 + i * 0.05, duration: 0.5 }}
+                          />
+                        </div>
+                        <span className="insights-page__symptom-count">{count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            </motion.div>
+          )}
+
+          {/* Variability note */}
+          {insights.variability > 0 && (
+            <motion.div
+              className="insights-page__note"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.7 }}
+            >
+              <p className="text-subtle">
+                Your cycle length varies by ±{insights.variability} days on average.
+                {insights.variability <= 2 && " That is very regular."}
+                {insights.variability > 2 && insights.variability <= 5 && ' Some natural variation is normal.'}
+                {insights.variability > 5 && ' Consider chatting with your doctor about cycle irregularity.'}
+              </p>
+            </motion.div>
+          )}
+        </>
+      )}</>}
+    </div>
+  );
+}
+
+function LearnHub() {
+  const [phase, setPhase] = useState(0);
+  const guides = [
+    { phase: 'Menstrual', title: 'Make space, not excuses.', copy: 'Energy can pull inward during your period. Warmth, rest, and a less packed calendar can be practical care, not a reward.', tone: 'rose' },
+    { phase: 'Follicular', title: 'A little lift can feel lovely.', copy: 'Hormones often rise here. If you feel like making plans or trying a new movement, this may be a naturally easier window.', tone: 'apricot' },
+    { phase: 'Luteal', title: 'Lower the volume.', copy: 'The days before a period can come with a shorter fuse or quieter energy. A gentler plan is still a plan.', tone: 'sage' },
+  ];
+  const guide = guides[phase];
+  return <motion.section className="learn-hub" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+    <p className="learn-hub__intro">Small, sensible notes about your cycle. Keep what helps. Leave the rest.</p>
+    <div className="learn-hub__cards">{guides.map((item, i) => <button key={item.phase} onClick={() => setPhase(i)} className={`learn-hub__card learn-hub__card--${item.tone} ${phase === i ? 'learn-hub__card--active' : ''}`}><span>{item.phase} phase</span><strong>{item.title}</strong></button>)}</div>
+    <article className={`learn-hub__guide learn-hub__guide--${guide.tone}`}><span>PHASE GUIDE · {guide.phase.toUpperCase()}</span><h2>{guide.title}</h2><p>{guide.copy}</p><div className="learn-hub__ritual"><strong>Try this today</strong><p>{phase === 0 ? 'Put one comforting thing within easy reach.' : phase === 1 ? 'Take a ten-minute walk somewhere with daylight.' : 'Trade one must-do for a good-enough version.'}</p></div></article>
+    <div className="learn-hub__disclaimer">Education, not diagnosis. Your experience is allowed to be different.</div>
+  </motion.section>;
+}

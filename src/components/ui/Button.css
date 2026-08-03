@@ -1,0 +1,115 @@
+/* Button Styles */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-smooth);
+  white-space: nowrap;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* ── Variants ── */
+.btn--primary {
+  background: var(--color-accent-rose);
+  color: white;
+  box-shadow: var(--shadow-resting);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-accent-rose-deep);
+}
+
+.btn--secondary {
+  background: transparent;
+  color: var(--color-accent-rose);
+  border: 1.5px solid var(--color-accent-rose);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--color-phase-menstrual-bg);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--color-ink-muted);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: rgba(58, 50, 46, 0.05);
+  color: var(--color-ink);
+}
+
+.btn--danger {
+  background: var(--color-ink);
+  color: var(--color-bg);
+  box-shadow: var(--shadow-resting);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #211d1b;
+}
+
+.btn:active:not(:disabled) { box-shadow: var(--shadow-pressed); }
+
+/* ── Sizes ── */
+.btn--sm {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-small);
+  height: 36px;
+}
+
+.btn--md {
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--font-size-body);
+  height: 44px;
+}
+
+.btn--lg {
+  padding: var(--space-4) var(--space-8);
+  font-size: var(--font-size-h2);
+  height: 52px;
+}
+
+.btn--full {
+  width: 100%;
+}
+
+/* ── Icon ── */
+.btn__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Spinner ── */
+.btn__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

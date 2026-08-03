@@ -1,0 +1,211 @@
+/* ===========================
+   Laali Custom Auth Modal CSS
+   =========================== */
+
+.laali-auth-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--color-overlay, rgba(58, 50, 46, 0.45));
+  backdrop-filter: blur(8px);
+  z-index: var(--z-modal, 300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4, 1rem);
+  animation: authFadeIn 0.2s ease-out;
+}
+
+@keyframes authFadeIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.laali-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--color-bg-card, #FFFBF5);
+  border: 1px solid var(--color-border, #EDE4D8);
+  border-radius: var(--radius-xl, 24px);
+  box-shadow: var(--shadow-xl, 0 16px 48px rgba(58, 50, 46, 0.14));
+  padding: var(--space-6, 1.5rem);
+  position: relative;
+  overflow: hidden;
+}
+
+.laali-auth-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: transparent;
+  border: none;
+  font-size: 1.25rem;
+  color: var(--color-ink-muted, #7A6E66);
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 50%;
+  transition: background 0.15s ease;
+}
+
+.laali-auth-close:hover {
+  background: rgba(58, 50, 46, 0.05);
+}
+
+.laali-auth-header {
+  text-align: center;
+  margin-bottom: var(--space-5, 1.25rem);
+}
+
+.laali-auth-logo-img {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 0.25rem;
+}
+
+.laali-auth-subtitle {
+  font-size: var(--font-size-small, 0.8125rem);
+  color: var(--color-ink-muted, #7A6E66);
+  margin: 0;
+}
+
+.laali-auth-tabs {
+  display: flex;
+  background: var(--color-bg, #FBF3E8);
+  border-radius: var(--radius-pill, 999px);
+  padding: 4px;
+  margin-bottom: var(--space-5, 1.25rem);
+}
+
+.laali-auth-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 0.5rem;
+  font-size: var(--font-size-small, 0.8125rem);
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--color-ink-muted, #7A6E66);
+  border-radius: var(--radius-pill, 999px);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.laali-auth-tab--active {
+  background: #FFFFFF;
+  color: var(--color-ink, #3A322E);
+  font-weight: var(--font-weight-semibold, 600);
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(58, 50, 46, 0.04));
+}
+
+.laali-auth-socials {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-bottom: var(--space-5, 1.25rem);
+}
+
+.social-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--color-border, #EDE4D8);
+  border-radius: var(--radius-md, 12px);
+  background: #FFFFFF;
+  color: var(--color-ink, #3A322E);
+  font-size: var(--font-size-body, 0.9375rem);
+  font-weight: var(--font-weight-medium, 500);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.social-btn:hover {
+  background: var(--color-bg-elevated, #FFF8F0);
+  border-color: var(--color-accent-rose-light, #F4C2CE);
+  transform: translateY(-1px);
+}
+
+.laali-auth-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: var(--space-4, 1rem) 0;
+  color: var(--color-ink-subtle, #A89E96);
+  font-size: var(--font-size-xs, 0.6875rem);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.laali-auth-divider::before,
+.laali-auth-divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--color-border, #EDE4D8);
+}
+
+.laali-auth-divider::before {
+  margin-right: 0.75rem;
+}
+
+.laali-auth-divider::after {
+  margin-left: 0.75rem;
+}
+
+.laali-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+}
+
+.form-label {
+  font-size: var(--font-size-xs, 0.6875rem);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-ink-muted, #7A6E66);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border, #EDE4D8);
+  border-radius: var(--radius-md, 12px);
+  background: #FFFFFF;
+  font-family: inherit;
+  font-size: var(--font-size-body, 0.9375rem);
+  color: var(--color-ink, #3A322E);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-input:focus {
+  border-color: var(--color-accent-rose, #E8879E);
+  box-shadow: 0 0 0 3px rgba(232, 135, 158, 0.15);
+}
+
+.auth-error-msg {
+  font-size: var(--font-size-xs, 0.6875rem);
+  color: #D32F2F;
+  background: #FFEBEE;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm, 8px);
+  margin-top: 0.25rem;
+}
+
+.auth-info-msg {
+  font-size: var(--font-size-xs, 0.6875rem);
+  color: #388E3C;
+  background: #E8F5E9;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm, 8px);
+  margin-top: 0.25rem;
+}

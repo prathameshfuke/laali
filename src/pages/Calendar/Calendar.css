@@ -1,0 +1,154 @@
+/* Calendar Page Styles */
+
+.calendar-page {
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.calendar-page__view { display: flex; flex-direction: column; gap: var(--space-4); }
+.calendar-page__switcher { display: flex; padding: 4px; background: var(--color-bg-elevated); border: 1px solid var(--color-border); border-radius: var(--radius-pill); }
+.calendar-page__switcher-btn { flex: 1; padding: 8px 4px; border-radius: var(--radius-pill); color: var(--color-ink-muted); font-size: 11px; font-weight: var(--font-weight-semibold); }
+.calendar-page__switcher-btn--active { background: var(--color-bg-card); color: var(--color-ink); box-shadow: var(--shadow-sm); }
+
+.calendar-page__history, .calendar-page__story { display: flex; flex-direction: column; gap: var(--space-5); }
+.calendar-page__history-intro span, .calendar-page__story-card > span { font-size: 10px; font-weight: var(--font-weight-bold); letter-spacing: .12em; color: var(--color-ink-muted); }
+.calendar-page__history-intro h1 { margin: 6px 0 8px; font-size: 1.65rem; }
+.calendar-page__history-intro p { color: var(--color-ink-muted); line-height: 1.5; }
+.calendar-page__timeline { display: flex; overflow-x: auto; gap: var(--space-3); padding: 4px 2px var(--space-4); scroll-snap-type: x mandatory; }
+.calendar-page__timeline::-webkit-scrollbar { display: none; }
+.calendar-page__cycle-card { flex: 0 0 72%; min-height: 238px; display: flex; flex-direction: column; align-items: flex-start; padding: var(--space-5); border-radius: var(--radius-xl); background: var(--color-bg-card); box-shadow: var(--shadow-resting); scroll-snap-align: start; text-align: left; }
+.calendar-page__cycle-index { font-size: var(--font-size-xs); color: var(--color-accent-rose-deep); font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: .08em; }
+.calendar-page__cycle-card h2 { font-size: 1.35rem; margin-top: 4px; }
+.calendar-page__cycle-card p { color: var(--color-ink-muted); font-size: var(--font-size-small); margin-top: auto; }
+.calendar-page__cycle-orbit { width: 80px; height: 80px; border: 8px solid var(--color-accent-apricot); border-left-color: var(--color-accent-rose); border-radius: 50%; margin-top: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.calendar-page__cycle-orbit strong { font-family: var(--font-display); font-size: 1.4rem; line-height: 1; }.calendar-page__cycle-orbit span { font-size: 10px; color: var(--color-ink-muted); }
+.calendar-page__story-card { min-height: 265px; padding: var(--space-6); border-radius: var(--radius-2xl); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }.calendar-page__story-card h1 { font-size: 2rem; }.calendar-page__story-card h2 { font-size: 1.5rem; max-width: 260px; }.calendar-page__story-card p { color: var(--color-ink-muted); max-width: 280px; }.calendar-page__story-card--rose { background: var(--color-accent-rose-light); }.calendar-page__story-card--rose .mascot-display { align-self: flex-end; margin-right: 8%; }.calendar-page__story-card--cream { background: var(--color-bg-card); }.calendar-page__story-card--cream strong { font-family: var(--font-display); font-size: 5rem; line-height: .8; color: var(--color-accent-rose-deep); }.calendar-page__story-card--sage { background: var(--color-accent-sage-light); }
+.calendar-page__empty { text-align: center; padding: var(--space-12) var(--space-5); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }.calendar-page__empty h2 { font-size: 1.35rem; }.calendar-page__empty p { color: var(--color-ink-muted); max-width: 260px; }
+
+/* ── Navigation ── */
+.calendar-page__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-page__nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  color: var(--color-ink);
+  transition: background var(--duration-fast);
+}
+
+.calendar-page__nav-btn:hover {
+  background: rgba(58, 50, 46, 0.06);
+}
+
+.calendar-page__month {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+/* ── Legend ── */
+.calendar-page__legend {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.calendar-page__legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-ink-muted);
+}
+
+.calendar-page__legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+}
+
+.calendar-page__legend-dot--ring {
+  background: transparent !important;
+  border: 2px dashed;
+}
+
+/* ── Grid ── */
+.calendar-page__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.calendar-page__day-header {
+  text-align: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink-subtle);
+  padding: var(--space-2) 0;
+}
+
+.calendar-page__cell--empty {
+  /* Spacer */
+}
+
+.calendar-page__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  position: relative;
+  cursor: pointer;
+  transition: all var(--duration-fast);
+  border: none;
+  background: none;
+  font-family: var(--font-body);
+}
+
+.calendar-page__cell:hover {
+  background: rgba(58, 50, 46, 0.04);
+}
+
+.calendar-page__cell--today {
+  border: 2px solid var(--color-accent-rose);
+}
+
+.calendar-page__cell--predicted-period {
+  border: 2px dashed var(--color-accent-rose);
+  background: var(--color-phase-menstrual-bg);
+}
+
+.calendar-page__cell--predicted-fertile {
+  border: 2px dashed var(--color-accent-apricot);
+  background: var(--color-phase-ovulation-bg);
+}
+
+.calendar-page__cell--predicted-ovulation {
+  border: 2px solid var(--color-accent-apricot);
+  background: var(--color-phase-ovulation-bg);
+}
+
+.calendar-page__cell-num {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.calendar-page__cell-dot {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-sage);
+}

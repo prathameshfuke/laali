@@ -1,0 +1,253 @@
+/* Home Page Styles */
+
+.home {
+  padding: var(--space-4) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ── Header ── */
+.home__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-1);
+}
+
+.home__brand-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) 0;
+}
+
+.home__brand-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+}
+
+.home__user-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home__user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home__greeting {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+  line-height: 1.15;
+}
+
+.home__date {
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+}
+
+/* ── Phase ── */
+.home__phase {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-1) 0;
+}
+
+/* ── Ring Section ── */
+.home__ring-section {
+  padding: var(--space-1) 0;
+}
+
+/* ── Summary ── */
+.home__summary {
+  padding: 0 var(--space-1);
+}
+
+.home__today-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-accent-apricot-light);
+  color: var(--color-ink);
+  text-align: left;
+  box-shadow: var(--shadow-resting);
+}
+.home__today-kicker { color: var(--color-ink-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); letter-spacing: .08em; text-transform: uppercase; }
+.home__today-copy { font-family: var(--font-display); font-size: 1.08rem; line-height: 1.25; }
+.home__today-link { color: var(--color-bg); background: var(--color-accent-rose); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); padding: 8px 12px; border-radius: var(--radius-pill); margin-top: 4px; box-shadow: var(--shadow-xs); }
+.home__today-card:active .home__today-link { background: var(--color-accent-rose-deep); }
+
+.home__summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.home__summary-header h3 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.home__summary-edit {
+  font-size: var(--font-size-small);
+  color: var(--color-accent-rose);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.home__summary-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.home__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  background: var(--color-bg);
+  color: var(--color-ink-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.home__tag--flow {
+  background: var(--color-phase-menstrual-bg);
+  color: var(--color-accent-rose);
+  font-weight: var(--font-weight-semibold);
+}
+
+.home__summary-notes {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+  font-style: italic;
+}
+
+/* ── Empty State ── */
+.home__empty-state {
+  text-align: center;
+  padding: var(--space-2) 0;
+}
+
+.home__empty-text {
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+  margin-bottom: var(--space-2);
+}
+
+.home__empty-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent-rose);
+  cursor: pointer;
+  border: none;
+  background: none;
+  transition: opacity var(--duration-fast);
+}
+
+.home__empty-cta:hover {
+  opacity: 0.8;
+}
+
+/* ── Confidence ── */
+.home__confidence {
+  padding: 0 var(--space-1);
+}
+
+.home__confidence-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home__confidence-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.home__confidence-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.home__confidence-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-rose);
+}
+
+.home__confidence-value {
+  font-family: var(--font-display);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent-rose);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ── Phase Info Sheet ── */
+.home__phase-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.home__phase-desc {
+  font-size: var(--font-size-body);
+  color: var(--color-ink-muted);
+  line-height: var(--line-height-relaxed);
+}
+
+.home__phase-details {
+  display: flex;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.home__phase-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+
+.home__phase-detail-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-ink-subtle);
+}
+
+.home__phase-detail-value {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+}

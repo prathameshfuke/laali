@@ -1,0 +1,32 @@
+/* Card Styles */
+
+.card {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  transition: box-shadow var(--duration-fast) var(--ease-smooth);
+}
+
+.card--default {
+  box-shadow: var(--shadow-sm);
+}
+
+.card--elevated {
+  box-shadow: var(--shadow-md);
+}
+
+.card--outlined {
+  box-shadow: none;
+  border: 1.5px solid var(--color-border);
+}
+
+.card--pad-sm {
+  padding: var(--space-3);
+}
+
+.card--pad-md {
+  padding: var(--space-4);
+}
+
+.card--pad-lg {
+  padding: var(--space-6);
+}

@@ -1,0 +1,78 @@
+/* Day Strip Styles */
+
+.day-strip {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: var(--space-2) var(--space-4);
+}
+
+.day-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.day-strip__track {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.day-strip__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  min-width: 44px;
+  transition: background var(--duration-fast) var(--ease-smooth);
+  position: relative;
+}
+
+.day-strip__day:hover {
+  background: rgba(58, 50, 46, 0.04);
+}
+
+.day-strip__day--today {
+  background: var(--color-phase-menstrual-bg);
+}
+
+.day-strip__day--selected {
+  background: var(--color-accent-rose) !important;
+}
+
+.day-strip__day--selected .day-strip__day-name,
+.day-strip__day--selected .day-strip__day-num {
+  color: white !important;
+}
+
+.day-strip__day-name {
+  font-size: var(--font-size-xs);
+  color: var(--color-ink-subtle);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.day-strip__day-num {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+  line-height: 1;
+}
+
+.day-strip__day-num--today {
+  color: var(--color-accent-rose);
+}
+
+.day-strip__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink-subtle);
+}
+
+.day-strip__dot--flow {
+  background: var(--color-accent-rose);
+}

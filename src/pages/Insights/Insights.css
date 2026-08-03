@@ -1,0 +1,145 @@
+/* Insights Page Styles */
+
+.insights-page {
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.insights-page__heading { display: flex; align-items: end; justify-content: space-between; gap: var(--space-3); }.insights-page__heading > div > span { color: var(--color-ink-subtle); font-size: 10px; font-weight: var(--font-weight-bold); letter-spacing: .1em; }.insights-page__tabs { display: flex; padding: 3px; border-radius: var(--radius-pill); background: var(--color-bg-elevated); border: 1px solid var(--color-border); }.insights-page__tabs button { font-size: 11px; padding: 6px 10px; border-radius: var(--radius-pill); color: var(--color-ink-muted); }.insights-page__tabs .is-active { background: var(--color-bg-card); color: var(--color-ink); box-shadow: var(--shadow-xs); }
+.learn-hub { display: flex; flex-direction: column; gap: var(--space-4); }.learn-hub__intro { color: var(--color-ink-muted); line-height: 1.55; }.learn-hub__cards { display: flex; overflow-x: auto; gap: var(--space-2); padding: 2px; }.learn-hub__cards::-webkit-scrollbar { display: none; }.learn-hub__card { flex: 0 0 145px; min-height: 110px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: var(--space-3); text-align: left; border-radius: var(--radius-lg); opacity: .68; transition: opacity var(--duration-fast), transform var(--duration-fast); }.learn-hub__card--active { opacity: 1; transform: translateY(-2px); box-shadow: var(--shadow-resting); }.learn-hub__card span, .learn-hub__guide > span { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; font-weight: var(--font-weight-bold); color: var(--color-ink-muted); }.learn-hub__card strong { font-family: var(--font-display); font-size: 1rem; line-height: 1.15; }.learn-hub__card--rose, .learn-hub__guide--rose { background: var(--color-phase-menstrual-bg); }.learn-hub__card--apricot, .learn-hub__guide--apricot { background: var(--color-accent-apricot-light); }.learn-hub__card--sage, .learn-hub__guide--sage { background: var(--color-accent-sage-light); }.learn-hub__guide { min-height: 300px; padding: var(--space-6); border-radius: var(--radius-2xl); display: flex; flex-direction: column; gap: var(--space-3); }.learn-hub__guide h2 { font-size: 1.8rem; max-width: 270px; }.learn-hub__guide > p { color: var(--color-ink-muted); line-height: 1.55; }.learn-hub__ritual { margin-top: auto; padding: var(--space-3); border-radius: var(--radius-md); background: rgba(255,255,255,.52); }.learn-hub__ritual strong { font-size: var(--font-size-small); }.learn-hub__ritual p { font-size: var(--font-size-small); margin-top: 3px; color: var(--color-ink-muted); }.learn-hub__disclaimer { text-align: center; color: var(--color-ink-subtle); font-size: var(--font-size-xs); padding: var(--space-2); }
+
+.insights-page__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ── Empty State ── */
+.insights-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+  padding: var(--space-12) 0;
+}
+
+.insights-page__empty h2 {
+  font-size: var(--font-size-h2);
+}
+
+.insights-page__empty p {
+  max-width: 260px;
+}
+
+/* ── Stats Grid ── */
+.insights-page__stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+
+.insights-page__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.insights-page__stat-value {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+  line-height: 1.1;
+  font-feature-settings: 'tnum' on;
+}
+
+.insights-page__stat-label {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink-muted);
+}
+
+.insights-page__stat-unit {
+  font-size: var(--font-size-xs);
+  color: var(--color-ink-subtle);
+}
+
+/* ── Chart ── */
+.insights-page__chart-title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-3);
+}
+
+.insights-page__chart {
+  width: 100%;
+  height: 180px;
+  display: block;
+}
+
+/* ── Streak ── */
+.insights-page__streak {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.insights-page__streak-emoji {
+  font-size: 2rem;
+}
+
+/* ── Symptoms ── */
+.insights-page__symptoms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.insights-page__symptom-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.insights-page__symptom-name {
+  font-size: var(--font-size-small);
+  color: var(--color-ink);
+  min-width: 90px;
+  flex-shrink: 0;
+}
+
+.insights-page__symptom-bar-bg {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.insights-page__symptom-bar {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-accent-rose-light), var(--color-accent-rose));
+}
+
+.insights-page__symptom-count {
+  font-family: var(--font-display);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink-muted);
+  min-width: 24px;
+  text-align: right;
+}
+
+/* ── Note ── */
+.insights-page__note {
+  text-align: center;
+  padding: var(--space-2) var(--space-4);
+}

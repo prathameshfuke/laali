@@ -1,0 +1,157 @@
+/* ===========================
+   Laali Web Companion App Shell
+   Auth-gated: Landing → Sign In → Onboarding → App
+   =========================== */
+
+import { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useUser } from '@clerk/react';
+import { Header } from '@/components/Header/Header';
+import { BottomNav } from '@/components/BottomNav/BottomNav';
+import { Landing } from '@/pages/Landing/Landing';
+import { Home } from '@/pages/Home/Home';
+import { Calendar } from '@/pages/Calendar/Calendar';
+import { LogEntry } from '@/pages/LogEntry/LogEntry';
+import { Insights } from '@/pages/Insights/Insights';
+import { Settings } from '@/pages/Settings/Settings';
+import { Onboarding } from '@/pages/Onboarding/Onboarding';
+import { Today } from '@/pages/Today/Today';
+import { PhaseGuide } from '@/pages/PhaseGuide/PhaseGuide';
+import { LaaliAuthModal } from '@/components/auth/LaaliAuthModal';
+import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
+import { useCycleStore } from '@/stores/cycleStore';
+import { useUIStore } from '@/stores/uiStore';
+
+const pageVariants = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -8 },
+};
+
+function AppContent() {
+  const { activeTab } = useUIStore();
+
+  const renderPage = () => {
+    switch (activeTab) {
+      case 'home': return <Home />;
+      case 'calendar': return <Calendar />;
+      case 'log': return <LogEntry />;
+      case 'insights': return <Insights />;
+      case 'settings': return <Settings />;
+      case 'today': return <Today />;
+      case 'phase': return <PhaseGuide />;
+      default: return <Home />;
+    }
+  };
+
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={activeTab}
+        className="page-content"
+        variants={pageVariants}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+      >
+        {renderPage()}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+export default function App() {
+  const { isSignedIn, isLoaded } = useUser();
+  const { settings, recalculate } = useCycleStore();
+  const activeTab = useUIStore((state) => state.activeTab);
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
+  const [doctorReportOpen, setDoctorReportOpen] = useState(false);
+
+  // Recalculate cycle predictions on mount
+  useEffect(() => {
+    recalculate();
+  }, [recalculate]);
+
+  // Apply reduce motion setting
+  useEffect(() => {
+    if (settings.reduceMotion) {
+      document.documentElement.style.setProperty('--duration-fast', '0ms');
+      document.documentElement.style.setProperty('--duration-normal', '0ms');
+      document.documentElement.style.setProperty('--duration-slow', '0ms');
+      document.documentElement.style.setProperty('--duration-ring', '0ms');
+    } else {
+      document.documentElement.style.removeProperty('--duration-fast');
+      document.documentElement.style.removeProperty('--duration-normal');
+      document.documentElement.style.removeProperty('--duration-slow');
+      document.documentElement.style.removeProperty('--duration-ring');
+    }
+  }, [settings.reduceMotion]);
+
+  const handleOpenAuth = (mode: 'sign-in' | 'sign-up' = 'sign-in') => {
+    setAuthMode(mode);
+    setAuthModalOpen(true);
+  };
+
+  // ── Loading state ──
+  if (!isLoaded) {
+    return (
+      <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', opacity: 0.5 }}>
+          <img src="/logo.png" alt="Laali" style={{ height: 48, margin: '0 auto 12px' }} />
+          <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Signed out → Landing page ──
+  if (!isSignedIn) {
+    return (
+      <div className="app-shell">
+        <Landing
+          onGetStarted={() => handleOpenAuth('sign-up')}
+          onSignIn={() => handleOpenAuth('sign-in')}
+        />
+        <LaaliAuthModal
+          isOpen={authModalOpen}
+          initialMode={authMode}
+          onClose={() => setAuthModalOpen(false)}
+        />
+      </div>
+    );
+  }
+
+  // ── Signed in but onboarding not complete ──
+  if (!settings.onboardingComplete) {
+    return (
+      <div className="app-shell">
+        <Onboarding />
+      </div>
+    );
+  }
+
+  // ── Signed in + onboarded → Full app ──
+  return (
+    <div className="app-shell">
+      <Header
+        onOpenAuth={handleOpenAuth}
+        onOpenDoctorReport={() => setDoctorReportOpen(true)}
+      />
+      <AppContent />
+      {!['today', 'phase'].includes(activeTab) && <BottomNav />}
+
+      <LaaliAuthModal
+        isOpen={authModalOpen}
+        initialMode={authMode}
+        onClose={() => setAuthModalOpen(false)}
+      />
+      <DoctorReportModal
+        isOpen={doctorReportOpen}
+        onClose={() => setDoctorReportOpen(false)}
+      />
+    </div>
+  );
+}

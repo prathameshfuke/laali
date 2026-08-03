@@ -1,0 +1,64 @@
+/* ===========================
+   Laali Backend Microservice (Railway Deployment)
+   Node.js / Express + Clerk Token Verification
+   =========================== */
+
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { createClerkClient } from '@clerk/backend';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 8080;
+const CLERK_SECRET_KEY = process.env.CLERK_SECRET_KEY;
+
+app.use(cors());
+app.use(express.json());
+
+const clerkClient = CLERK_SECRET_KEY ? createClerkClient({ secretKey: CLERK_SECRET_KEY }) : null;
+
+// Middleware to verify Clerk authentication token
+async function verifyAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Unauthorized: Missing or invalid token' });
+  }
+
+  const token = authHeader.split(' ')[1];
+
+  try {
+    if (clerkClient) {
+      const verifiedToken = await clerkClient.verifyToken(token);
+      req.userId = verifiedToken.sub;
+    } else {
+      req.userId = 'mock_user_id';
+    }
+    next();
+  } catch (error) {
+    console.error('Token verification error:', error);
+    return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+  }
+}
+
+// Healthcheck route
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', service: 'laali-backend', timestamp: new Date().toISOString() });
+});
+
+// Protected route example
+app.get('/api/user/insights', verifyAuth, (req, res) => {
+  res.json({
+    userId: req.userId,
+    message: 'Authenticated backend service response from Railway',
+    stats: {
+      status: 'active',
+      syncEnabled: true,
+    },
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`Laali Backend Service running on port ${PORT}`);
+});

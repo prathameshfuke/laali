@@ -1,0 +1,37 @@
+/* ===========================
+   Laali Web Companion Header CSS
+   =========================== */
+
+.laali-companion-header {
+  height: 52px;
+  background-color: var(--color-bg, #FBF3E8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-4, 1rem);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky, 100);
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.header-logo {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

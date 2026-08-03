@@ -1,0 +1,210 @@
+/* ===========================
+   Laali Cycle Store
+   Central state for cycle data, predictions, and logging
+   =========================== */
+
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import {
+  type DayLog,
+  type CyclePeriod,
+  type Prediction,
+  type PhaseInfo,
+  detectCycles,
+  generatePrediction,
+  getCurrentPhase,
+  calculateInsights,
+  type CycleInsights,
+  today,
+} from '@/services/CycleEngine';
+
+export interface UserSettings {
+  name: string;
+  mascotName: string;
+  periodLength: number;        // Default/initial period length
+  cycleLength: number;         // Default/initial cycle length
+  tempUnit: 'C' | 'F';
+  advancedTracking: boolean;   // Show BBT/cervical mucus fields
+  reduceMotion: boolean;
+  pinEnabled: boolean;
+  pin?: string;
+  onboardingComplete: boolean;
+}
+
+interface CycleState {
+  // Data
+  logs: Record<string, DayLog>;
+  importedCycles: CyclePeriod[];   // Manually imported history
+
+  // Settings
+  settings: UserSettings;
+
+  // Computed (cached)
+  cycles: CyclePeriod[];
+  prediction: Prediction | null;
+  phaseInfo: PhaseInfo;
+  insights: CycleInsights;
+
+  // Actions
+  logDay: (date: string, log: DayLog) => void;
+  updateLog: (date: string, updates: Partial<DayLog>) => void;
+  deleteLog: (date: string) => void;
+  importHistory: (cycles: CyclePeriod[]) => void;
+  updateSettings: (updates: Partial<UserSettings>) => void;
+  recalculate: () => void;
+  deleteAllData: () => void;
+}
+
+const defaultSettings: UserSettings = {
+  name: '',
+  mascotName: 'Laali',
+  periodLength: 5,
+  cycleLength: 28,
+  tempUnit: 'C',
+  advancedTracking: false,
+  reduceMotion: false,
+  pinEnabled: false,
+  onboardingComplete: false,
+};
+
+const defaultPhase: PhaseInfo = {
+  phase: 'follicular',
+  dayInCycle: 1,
+  dayInPhase: 1,
+  phaseName: 'Getting Started',
+  phaseDescription: 'Log your first period to start tracking!',
+  daysUntilNextPeriod: 0,
+  mascotState: 'neutral',
+};
+
+const defaultInsights: CycleInsights = {
+  averageCycleLength: 28,
+  averagePeriodLength: 5,
+  shortestCycle: 0,
+  longestCycle: 0,
+  variability: 0,
+  totalCycles: 0,
+  streakDays: 0,
+  symptomFrequency: {},
+};
+
+export const useCycleStore = create<CycleState>()(
+  persist(
+    (set, get) => ({
+      // Initial state
+      logs: {},
+      importedCycles: [],
+      settings: { ...defaultSettings },
+      cycles: [],
+      prediction: null,
+      phaseInfo: { ...defaultPhase },
+      insights: { ...defaultInsights },
+
+      // Log a day
+      logDay: (date: string, log: DayLog) => {
+        set(state => ({
+          logs: { ...state.logs, [date]: { ...log, date } },
+        }));
+        get().recalculate();
+      },
+
+      // Update existing log
+      updateLog: (date: string, updates: Partial<DayLog>) => {
+        set(state => {
+          const existing = state.logs[date] || { date };
+          return {
+            logs: { ...state.logs, [date]: { ...existing, ...updates } },
+          };
+        });
+        get().recalculate();
+      },
+
+      // Delete a day's log
+      deleteLog: (date: string) => {
+        set(state => {
+          const newLogs = { ...state.logs };
+          delete newLogs[date];
+          return { logs: newLogs };
+        });
+        get().recalculate();
+      },
+
+      // Import historical cycles
+      importHistory: (cycles: CyclePeriod[]) => {
+        set(state => {
+          // Convert imported cycles into day logs
+          const newLogs = { ...state.logs };
+          cycles.forEach(cycle => {
+            // Create flow logs for each day of each imported period
+            const startDate = new Date(cycle.startDate);
+            for (let i = 0; i < cycle.periodLength; i++) {
+              const d = new Date(startDate);
+              d.setDate(d.getDate() + i);
+              const dateStr = d.toISOString().slice(0, 10);
+              if (!newLogs[dateStr]) {
+                newLogs[dateStr] = {
+                  date: dateStr,
+                  flow: i === 0 || i === cycle.periodLength - 1 ? 'light' : 'medium',
+                };
+              }
+            }
+          });
+
+          return {
+            importedCycles: [...state.importedCycles, ...cycles],
+            logs: newLogs,
+          };
+        });
+        get().recalculate();
+      },
+
+      // Update settings
+      updateSettings: (updates: Partial<UserSettings>) => {
+        set(state => ({
+          settings: { ...state.settings, ...updates },
+        }));
+      },
+
+      // Recalculate derived state
+      recalculate: () => {
+        const state = get();
+        const cycles = detectCycles(state.logs);
+        const prediction = generatePrediction(cycles);
+        const phaseInfo = getCurrentPhase(cycles, prediction, today());
+        const insights = calculateInsights(cycles, state.logs);
+
+        set({ cycles, prediction, phaseInfo, insights });
+      },
+
+      // Nuclear option
+      deleteAllData: () => {
+        set({
+          logs: {},
+          importedCycles: [],
+          settings: { ...defaultSettings },
+          cycles: [],
+          prediction: null,
+          phaseInfo: { ...defaultPhase },
+          insights: { ...defaultInsights },
+        });
+      },
+    }),
+    {
+      name: 'laali-cycle-store',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        logs: state.logs,
+        importedCycles: state.importedCycles,
+        settings: state.settings,
+      }),
+      onRehydrateStorage: () => {
+        return (state) => {
+          // Recalculate derived state after rehydration
+          if (state) {
+            state.recalculate();
+          }
+        };
+      },
+    }
+  )
+);

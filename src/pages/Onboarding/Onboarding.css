@@ -1,0 +1,269 @@
+/* Onboarding Styles */
+
+.onboarding {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-5);
+  background: var(--color-bg);
+  overflow-y: auto;
+}
+
+.onboarding__progress {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  margin-bottom: var(--space-6);
+}
+
+.onboarding__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  transition: background var(--duration-normal);
+}
+
+.onboarding__dot--active {
+  background: var(--color-accent-rose);
+}
+
+.onboarding__dot--done {
+  background: var(--color-accent-rose-light);
+}
+
+.onboarding__step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ── Welcome ── */
+.onboarding__hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+  padding: var(--space-8) 0;
+}
+
+.onboarding__logo-wordmark {
+  height: 56px;
+  width: auto;
+  object-fit: contain;
+}
+
+.onboarding__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+  line-height: var(--line-height-snug);
+}
+
+.onboarding__subtitle {
+  font-size: var(--font-size-body);
+  color: var(--color-ink-muted);
+  line-height: var(--line-height-relaxed);
+  max-width: 280px;
+}
+
+/* ── Content (Steps 1–2) ── */
+.onboarding__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  overflow-y: auto;
+  padding-bottom: var(--space-4);
+}
+
+.onboarding__content .onboarding__title {
+  font-size: var(--font-size-h1);
+}
+
+.onboarding__form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  text-align: left;
+}
+
+.onboarding__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.onboarding__field--half {
+  flex: 1;
+}
+
+.onboarding__row {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.onboarding__label {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+}
+
+.onboarding__input {
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  color: var(--color-ink);
+  transition: border-color var(--duration-fast);
+  width: 100%;
+}
+
+.onboarding__input:focus {
+  border-color: var(--color-accent-rose);
+  outline: none;
+}
+
+/* ── Stepper ── */
+.onboarding__stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg-card);
+}
+
+.onboarding__stepper-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: var(--color-accent-rose);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.onboarding__stepper-btn:hover {
+  background: var(--color-phase-menstrual-bg);
+}
+
+.onboarding__stepper-value {
+  flex: 1;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+/* ── Import Calendar ── */
+.onboarding__import-calendar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+  text-align: left;
+}
+
+.onboarding__month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.onboarding__month-label {
+  font-family: var(--font-display);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink-muted);
+}
+
+.onboarding__month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.onboarding__day-header {
+  text-align: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink-subtle);
+  padding: var(--space-1) 0;
+}
+
+.onboarding__day-empty {
+  /* Spacer */
+}
+
+.onboarding__day-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--font-size-xs);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: all var(--duration-fast);
+}
+
+.onboarding__day-btn:hover {
+  background: var(--color-phase-menstrual-bg);
+}
+
+.onboarding__day-btn--selected {
+  background: var(--color-accent-rose) !important;
+  color: white;
+  font-weight: var(--font-weight-bold);
+  box-shadow: var(--shadow-glow-rose);
+}
+
+.onboarding__import-count {
+  font-family: var(--font-display);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent-rose);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-phase-menstrual-bg);
+  border-radius: var(--radius-pill);
+}
+
+/* ── Actions ── */
+.onboarding__actions {
+  display: flex;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  flex-shrink: 0;
+}
+
+.onboarding__actions .btn {
+  flex: 1;
+}
+
+.onboarding__actions .btn--ghost {
+  flex: 0;
+}

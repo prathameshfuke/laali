@@ -1,0 +1,50 @@
+/* Mascot Display Styles */
+
+.mascot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mascot__image-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mascot__image {
+  object-fit: contain;
+  filter: drop-shadow(0 4px 12px rgba(232, 135, 158, 0.15));
+}
+
+.mascot__emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.mascot__label {
+  font-size: var(--font-size-small);
+  color: var(--color-ink-muted);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+}
+
+/* Sizes */
+.mascot--sm .mascot__image-wrapper {
+  width: 64px;
+  height: 64px;
+}
+
+.mascot--md .mascot__image-wrapper {
+  width: 100px;
+  height: 100px;
+}
+
+.mascot--lg .mascot__image-wrapper {
+  width: 140px;
+  height: 140px;
+}

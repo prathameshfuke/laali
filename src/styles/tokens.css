@@ -1,0 +1,114 @@
+/* ===========================
+   Laali Design Tokens
+   =========================== */
+
+:root {
+  /* ── Core Palette ── */
+  --color-bg:              #FBF3E8;
+  --color-bg-elevated:     #FFF8F0;
+  --color-bg-card:         #FFFBF5;
+  --color-ink:             #3A322E;
+  --color-ink-muted:       #7A6E66;
+  --color-ink-subtle:      #A89E96;
+  --color-accent-rose:     #E8879E;
+  --color-accent-rose-deep:#D06E86;
+  --color-accent-rose-light: #F4C2CE;
+  --color-accent-apricot:  #F3C89A;
+  --color-accent-apricot-light: #FAE4C8;
+  --color-accent-sage:     #A9BCA0;
+  --color-accent-sage-light: #D4E2CF;
+  --color-border:          #EDE4D8;
+  --color-overlay:         rgba(58, 50, 46, 0.4);
+
+  /* ── Phase Accents ── */
+  --color-phase-menstrual:     #E8879E;
+  --color-phase-menstrual-bg:  #FCEEF1;
+  --color-phase-follicular:    #F3C89A;
+  --color-phase-follicular-bg: #FDF0EA;
+  --color-phase-ovulation:     #E8A33D;
+  --color-phase-ovulation-bg:  #FDF5E8;
+  --color-phase-luteal:        #B99BC4;
+  --color-phase-luteal-bg:     #F5EDF2;
+
+  /* ── Typography ── */
+  --font-display:    'Fraunces', Georgia, serif;
+  --font-body:       'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --font-size-hero:    3rem;
+  --font-size-xl:      2rem;
+  --font-size-lg:      1.5rem;
+  --font-size-h1:      1.375rem;
+  --font-size-h2:      1.125rem;
+  --font-size-body:    0.9375rem;
+  --font-size-small:   0.8125rem;
+  --font-size-xs:      0.6875rem;
+
+  --font-weight-light:    300;
+  --font-weight-regular:  400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+
+  --line-height-tight:   1.1;
+  --line-height-snug:    1.3;
+  --line-height-normal:  1.5;
+  --line-height-relaxed: 1.7;
+
+  /* ── Spacing (4px base) ── */
+  --space-0:  0;
+  --space-1:  0.25rem;   /* 4px */
+  --space-2:  0.5rem;    /* 8px */
+  --space-3:  0.75rem;   /* 12px */
+  --space-4:  1rem;      /* 16px */
+  --space-5:  1.25rem;   /* 20px */
+  --space-6:  1.5rem;    /* 24px */
+  --space-8:  2rem;      /* 32px */
+  --space-10: 2.5rem;    /* 40px */
+  --space-12: 3rem;      /* 48px */
+  --space-16: 4rem;      /* 64px */
+  --space-20: 5rem;      /* 80px */
+
+  /* ── Radii ── */
+  --radius-xs:   4px;
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   24px;
+  --radius-2xl:  32px;
+  --radius-pill: 999px;
+  --radius-full: 50%;
+
+  /* ── Shadows ── */
+  --shadow-xs:       0 1px 2px rgba(58, 50, 46, 0.04);
+  --shadow-sm:       0 2px 8px rgba(58, 50, 46, 0.06);
+  --shadow-md:       0 4px 16px rgba(58, 50, 46, 0.08);
+  --shadow-lg:       0 8px 32px rgba(58, 50, 46, 0.10);
+  --shadow-xl:       0 16px 48px rgba(58, 50, 46, 0.14);
+  --shadow-resting: 0 4px 8px rgba(58, 50, 46, 0.12);
+  --shadow-pressed: 0 1px 3px rgba(58, 50, 46, 0.08);
+  --shadow-glow-rose: 0 4px 20px rgba(232, 135, 158, 0.25);
+  --shadow-glow-apricot: 0 4px 20px rgba(243, 200, 154, 0.25);
+
+  /* ── Transitions ── */
+  --ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth:   cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-bounce:   cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  --duration-fast:   150ms;
+  --duration-normal: 300ms;
+  --duration-slow:   500ms;
+  --duration-ring:   800ms;
+
+  /* ── Z-Index Scale ── */
+  --z-base:      0;
+  --z-elevated:  10;
+  --z-sticky:    100;
+  --z-nav:       200;
+  --z-modal:     300;
+  --z-toast:     400;
+  --z-overlay:   500;
+
+  /* ── Layout ── */
+  --max-width-app:  430px;
+  --nav-height:     72px;
+  --header-height:  56px;
+}

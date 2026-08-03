@@ -1,0 +1,291 @@
+/* ===========================
+   Laali Settings Page
+   Profile, privacy, data management
+   =========================== */
+
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Card } from '@/components/ui/Card';
+import { Toggle } from '@/components/ui/Toggle';
+import { Button } from '@/components/ui/Button';
+import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
+import { useCycleStore } from '@/stores/cycleStore';
+import { ExportService } from '@/services/ExportService';
+import './Settings.css';
+
+export function Settings() {
+  const { settings, updateSettings, logs, cycles, deleteAllData } = useCycleStore();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showDoctorReport, setShowDoctorReport] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
+  const handleExportJSON = () => {
+    ExportService.exportJSON(logs, cycles);
+  };
+
+  const handleExportCSV = () => {
+    ExportService.exportCSV(logs);
+  };
+
+  const handleDelete = () => {
+    if (deleteConfirmText.toLowerCase() === 'delete') {
+      deleteAllData();
+      setShowDeleteConfirm(false);
+      setDeleteConfirmText('');
+    }
+  };
+
+  return (
+    <div className="settings-page">
+      <h1 className="settings-page__title">Settings</h1>
+
+      {/* Profile */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+        <Card variant="elevated" padding="md">
+          <h2 className="settings-page__section-title">Profile</h2>
+          <div className="settings-page__field">
+            <label className="settings-page__label" htmlFor="settings-name">Name</label>
+            <input
+              id="settings-name"
+              type="text"
+              value={settings.name}
+              onChange={(e) => updateSettings({ name: e.target.value })}
+              placeholder="Your name"
+              className="settings-page__input"
+            />
+          </div>
+          <div className="settings-page__field">
+            <label className="settings-page__label" htmlFor="settings-mascot">Companion name</label>
+            <input
+              id="settings-mascot"
+              type="text"
+              value={settings.mascotName || 'Laali'}
+              onChange={(e) => updateSettings({ mascotName: e.target.value })}
+              placeholder="Laali"
+              className="settings-page__input"
+            />
+          </div>
+        </Card>
+      </motion.div>
+
+      {/* Cycle Settings */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+        <Card variant="elevated" padding="md">
+          <h2 className="settings-page__section-title">Cycle Defaults</h2>
+          <div className="settings-page__field">
+            <label className="settings-page__label">Default period length</label>
+            <div className="settings-page__stepper">
+              <button onClick={() => updateSettings({ periodLength: Math.max(1, settings.periodLength - 1) })}>−</button>
+              <span>{settings.periodLength} days</span>
+              <button onClick={() => updateSettings({ periodLength: Math.min(14, settings.periodLength + 1) })}>+</button>
+            </div>
+          </div>
+          <div className="settings-page__field">
+            <label className="settings-page__label">Default cycle length</label>
+            <div className="settings-page__stepper">
+              <button onClick={() => updateSettings({ cycleLength: Math.max(18, settings.cycleLength - 1) })}>−</button>
+              <span>{settings.cycleLength} days</span>
+              <button onClick={() => updateSettings({ cycleLength: Math.min(45, settings.cycleLength + 1) })}>+</button>
+            </div>
+          </div>
+          <div className="settings-page__field">
+            <label className="settings-page__label">Temperature unit</label>
+            <div className="settings-page__radio-group">
+              <button
+                className={`settings-page__radio ${settings.tempUnit === 'C' ? 'settings-page__radio--active' : ''}`}
+                onClick={() => updateSettings({ tempUnit: 'C' })}
+              >
+                °C
+              </button>
+              <button
+                className={`settings-page__radio ${settings.tempUnit === 'F' ? 'settings-page__radio--active' : ''}`}
+                onClick={() => updateSettings({ tempUnit: 'F' })}
+              >
+                °F
+              </button>
+            </div>
+          </div>
+        </Card>
+      </motion.div>
+
+      {/* Preferences */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+        <Card variant="elevated" padding="md">
+          <h2 className="settings-page__section-title">Preferences</h2>
+          <Toggle
+            label="Advanced tracking (BBT, cervical mucus)"
+            checked={settings.advancedTracking}
+            onChange={(v) => updateSettings({ advancedTracking: v })}
+          />
+          <div className="settings-page__divider" />
+          <Toggle
+            label="Reduce motion"
+            checked={settings.reduceMotion}
+            onChange={(v) => updateSettings({ reduceMotion: v })}
+          />
+        </Card>
+      </motion.div>
+
+      {/* Data */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <Card variant="elevated" padding="md">
+          <h2 className="settings-page__section-title">Your Data</h2>
+          <p className="settings-page__data-info text-muted">
+            All data is stored locally on your device. Nothing is sent to any server.
+          </p>
+
+          <div className="settings-page__data-stats">
+            <span>{Object.keys(logs).length} days logged</span>
+            <span>•</span>
+            <span>{cycles.length} cycles detected</span>
+          </div>
+
+          <div className="settings-page__actions">
+            <Button variant="secondary" size="sm" onClick={handleExportJSON}>
+              Export JSON
+            </Button>
+            <Button variant="secondary" size="sm" onClick={handleExportCSV}>
+              Export CSV
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setShowDoctorReport(true)}>
+              Doctor Report
+            </Button>
+          </div>
+
+          <div className="settings-page__divider" />
+
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => setShowDeleteConfirm(true)}
+          >
+            Delete All Data
+          </Button>
+        </Card>
+      </motion.div>
+
+      {/* Privacy */}
+      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+        <Card variant="outlined" padding="md">
+          <button
+            className="settings-page__privacy-btn"
+            onClick={() => setShowPrivacy(true)}
+          >
+            <span className="settings-page__privacy-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <div>
+              <strong>Privacy Policy</strong>
+              <p className="text-muted" style={{ fontSize: 'var(--font-size-small)', marginTop: '2px' }}>
+                Your health data stays on your device
+              </p>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </Card>
+      </motion.div>
+
+      {/* About */}
+      <motion.div
+        className="settings-page__about"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.3 }}
+      >
+        <img src="/logo.png" alt="laali" className="settings-page__logo" />
+        <MascotDisplay state="neutral" size="sm" />
+        <p className="text-subtle">v0.1.0</p>
+        <p className="text-subtle">Made with care</p>
+      </motion.div>
+
+      {/* Delete Confirmation Sheet */}
+      <BottomSheet
+        isOpen={showDeleteConfirm}
+        onClose={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); }}
+        title="Delete All Data?"
+      >
+        <div className="settings-page__delete-confirm">
+          <MascotDisplay state="tired" size="sm" />
+          <p>
+            This will permanently delete all your cycle data, logs, and settings.
+            <strong> This cannot be undone.</strong>
+          </p>
+          <p className="text-muted" style={{ fontSize: 'var(--font-size-small)' }}>
+            Type "delete" to confirm:
+          </p>
+          <input
+            type="text"
+            value={deleteConfirmText}
+            onChange={(e) => setDeleteConfirmText(e.target.value)}
+            placeholder='Type "delete"'
+            className="settings-page__input"
+          />
+          <div className="settings-page__delete-actions">
+            <Button variant="ghost" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); }}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={deleteConfirmText.toLowerCase() !== 'delete'}
+              onClick={handleDelete}
+            >
+              Delete Everything
+            </Button>
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Privacy Sheet */}
+      <BottomSheet
+        isOpen={showPrivacy}
+        onClose={() => setShowPrivacy(false)}
+        title="Privacy Policy"
+      >
+        <div className="settings-page__privacy-content">
+          <h3>Your data, your control</h3>
+          <p>
+            Laali stores all your cycle data locally on your device. We do not have servers,
+            we do not collect analytics, and we will never sell your health information.
+          </p>
+
+          <h3>What we store</h3>
+          <ul>
+            <li>Period dates and flow intensity</li>
+            <li>Symptoms and mood logs</li>
+            <li>Notes you write</li>
+            <li>Your app preferences</li>
+          </ul>
+
+          <h3>What we do not do</h3>
+          <ul className="settings-page__no-list">
+            <li>Send data to any server</li>
+            <li>Track your usage</li>
+            <li>Show ads</li>
+            <li>Share data with third parties</li>
+            <li>Use your data for AI training</li>
+          </ul>
+
+          <h3>Your rights</h3>
+          <p>
+            You can export all your data at any time (JSON or CSV), and delete everything
+            with a single tap. When you delete, your data is permanently removed because we
+            never had a copy on any server.
+          </p>
+        </div>
+      </BottomSheet>
+
+      <DoctorReportModal
+        isOpen={showDoctorReport}
+        onClose={() => setShowDoctorReport(false)}
+      />
+    </div>
+  );
+}
