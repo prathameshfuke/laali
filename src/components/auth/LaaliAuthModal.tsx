@@ -4,7 +4,7 @@
    =========================== */
 
 import { useState } from 'react';
-import { useSignIn, useSignUp } from '@clerk/react';
+import { useSignIn, useSignUp, useClerk } from '@clerk/react';
 import { Button } from '@/components/ui/Button';
 import './LaaliAuthModal.css';
 
@@ -19,6 +19,7 @@ export function LaaliAuthModal({
   onClose,
   initialMode = 'sign-in',
 }: LaaliAuthModalProps) {
+  const clerk = useClerk();
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -120,13 +121,25 @@ export function LaaliAuthModal({
   const handleSocialSignIn = async (strategy: 'oauth_google' | 'oauth_apple') => {
     setErrorMsg(null);
     try {
-      await signIn.authenticateWithRedirect({
-        strategy,
-        redirectUrl: window.location.origin,
-        redirectUrlComplete: window.location.origin,
-      });
+      if (clerk?.authenticateWithRedirect) {
+        await clerk.authenticateWithRedirect({
+          strategy,
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrlComplete: window.location.origin,
+        });
+      } else if (signIn?.authenticateWithRedirect) {
+        await signIn.authenticateWithRedirect({
+          strategy,
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrlComplete: window.location.origin,
+        });
+      } else {
+        setErrorMsg('Social auth not initialized. Please verify your Clerk key.');
+      }
     } catch (err: any) {
-      setErrorMsg('Could not start social sign in. Please try again.');
+      console.error('Social sign in error:', err);
+      const message = err?.errors?.[0]?.longMessage || err?.errors?.[0]?.message || err?.message || 'Social sign in failed.';
+      setErrorMsg(message);
     }
   };
 

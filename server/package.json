@@ -1,11 +1,12 @@
 {
   "name": "laali-backend-service",
   "version": "1.0.0",
-  "description": "Laali Railway Express Backend Service with Clerk Authentication Verification",
+  "description": "Laali Express Backend Service with Clerk Authentication Verification",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "start": "node index.js",
+    "build": "echo 'No build required for Node.js Express backend'",
     "dev": "node --watch index.js"
   },
   "dependencies": {

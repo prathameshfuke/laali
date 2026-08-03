@@ -26,9 +26,19 @@ CREATE TABLE IF NOT EXISTS public.user_profiles (
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
 
 -- User Profiles RLS Policies
-CREATE POLICY "Users can view own profile"
+CREATE POLICY "Users can view own or partner profile"
     ON public.user_profiles FOR SELECT
-    USING (user_id = (auth.jwt() ->> 'sub'));
+    USING (
+        user_id = (auth.jwt() ->> 'sub')
+        OR EXISTS (
+            SELECT 1 FROM public.couple_pairings 
+            WHERE (
+                (user_id = user_profiles.user_id AND partner_id = (auth.jwt() ->> 'sub'))
+                OR (partner_id = user_profiles.user_id AND user_id = (auth.jwt() ->> 'sub'))
+            )
+            AND status = 'paired'
+        )
+    );
 
 CREATE POLICY "Users can insert own profile"
     ON public.user_profiles FOR INSERT
@@ -62,10 +72,21 @@ CREATE TABLE IF NOT EXISTS public.cycle_entries (
 -- Enable RLS on cycle_entries
 ALTER TABLE public.cycle_entries ENABLE ROW LEVEL SECURITY;
 
--- Cycle Entries RLS Policies
-CREATE POLICY "Users can view own cycle entries"
+-- Cycle Entries RLS Policies (Allows reading partner data IF paired and sharing is enabled)
+CREATE POLICY "Users can view own or partner cycle entries"
     ON public.cycle_entries FOR SELECT
-    USING (user_id = (auth.jwt() ->> 'sub'));
+    USING (
+        user_id = (auth.jwt() ->> 'sub') 
+        OR EXISTS (
+            SELECT 1 FROM public.couple_pairings 
+            WHERE (
+                (user_id = cycle_entries.user_id AND partner_id = (auth.jwt() ->> 'sub'))
+                OR (partner_id = cycle_entries.user_id AND user_id = (auth.jwt() ->> 'sub'))
+            )
+            AND status = 'paired'
+            AND (share_symptoms = TRUE OR share_moods = TRUE)
+        )
+    );
 
 CREATE POLICY "Users can insert own cycle entries"
     ON public.cycle_entries FOR INSERT
@@ -96,9 +117,20 @@ CREATE TABLE IF NOT EXISTS public.cycle_periods (
 ALTER TABLE public.cycle_periods ENABLE ROW LEVEL SECURITY;
 
 -- Cycle Periods RLS Policies
-CREATE POLICY "Users can view own cycle periods"
+CREATE POLICY "Users can view own or partner cycle periods"
     ON public.cycle_periods FOR SELECT
-    USING (user_id = (auth.jwt() ->> 'sub'));
+    USING (
+        user_id = (auth.jwt() ->> 'sub') 
+        OR EXISTS (
+            SELECT 1 FROM public.couple_pairings 
+            WHERE (
+                (user_id = cycle_periods.user_id AND partner_id = (auth.jwt() ->> 'sub'))
+                OR (partner_id = cycle_periods.user_id AND user_id = (auth.jwt() ->> 'sub'))
+            )
+            AND status = 'paired'
+            AND share_predictions = TRUE
+        )
+    );
 
 CREATE POLICY "Users can insert own cycle periods"
     ON public.cycle_periods FOR INSERT
@@ -112,6 +144,43 @@ CREATE POLICY "Users can delete own cycle periods"
     ON public.cycle_periods FOR DELETE
     USING (user_id = (auth.jwt() ->> 'sub'));
 
+
+-- 4. COUPLE PAIRINGS TABLE
+CREATE TABLE IF NOT EXISTS public.couple_pairings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id TEXT NOT NULL REFERENCES public.user_profiles(user_id) ON DELETE CASCADE,
+    partner_id TEXT REFERENCES public.user_profiles(user_id) ON DELETE CASCADE,
+    pair_code TEXT UNIQUE NOT NULL,
+    status TEXT CHECK (status IN ('pending', 'paired')) DEFAULT 'pending',
+    share_symptoms BOOLEAN DEFAULT TRUE,
+    share_moods BOOLEAN DEFAULT TRUE,
+    share_predictions BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Enable RLS on couple_pairings
+ALTER TABLE public.couple_pairings ENABLE ROW LEVEL SECURITY;
+
+-- Couple Pairings RLS Policies
+CREATE POLICY "Users can view own or partner pairings"
+    ON public.couple_pairings FOR SELECT
+    USING (user_id = (auth.jwt() ->> 'sub') OR partner_id = (auth.jwt() ->> 'sub'));
+
+CREATE POLICY "Users can insert own pairing"
+    ON public.couple_pairings FOR INSERT
+    WITH CHECK (user_id = (auth.jwt() ->> 'sub'));
+
+CREATE POLICY "Users can update own or partner pairings"
+    ON public.couple_pairings FOR UPDATE
+    USING (user_id = (auth.jwt() ->> 'sub') OR partner_id = (auth.jwt() ->> 'sub'));
+
+CREATE POLICY "Users can delete own pairing"
+    ON public.couple_pairings FOR DELETE
+    USING (user_id = (auth.jwt() ->> 'sub') OR partner_id = (auth.jwt() ->> 'sub'));
+
 -- Indexing for performance
 CREATE INDEX IF NOT EXISTS idx_cycle_entries_user_date ON public.cycle_entries(user_id, date);
 CREATE INDEX IF NOT EXISTS idx_cycle_periods_user_start ON public.cycle_periods(user_id, start_date);
+CREATE INDEX IF NOT EXISTS idx_couple_pairings_user ON public.couple_pairings(user_id);
+CREATE INDEX IF NOT EXISTS idx_couple_pairings_code ON public.couple_pairings(pair_code);

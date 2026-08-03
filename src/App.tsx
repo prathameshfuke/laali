@@ -19,6 +19,7 @@ import { Today } from '@/pages/Today/Today';
 import { PhaseGuide } from '@/pages/PhaseGuide/PhaseGuide';
 import { LaaliAuthModal } from '@/components/auth/LaaliAuthModal';
 import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
+import { CouplePairingModal } from '@/components/CouplePairing/CouplePairingModal';
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
 
@@ -69,6 +70,7 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [doctorReportOpen, setDoctorReportOpen] = useState(false);
+  const [couplePairingOpen, setCouplePairingOpen] = useState(false);
 
   // Recalculate cycle predictions on mount
   useEffect(() => {
@@ -139,6 +141,7 @@ export default function App() {
       <Header
         onOpenAuth={handleOpenAuth}
         onOpenDoctorReport={() => setDoctorReportOpen(true)}
+        onOpenCouplePairing={() => setCouplePairingOpen(true)}
       />
       <AppContent />
       {!['today', 'phase'].includes(activeTab) && <BottomNav />}
@@ -151,6 +154,10 @@ export default function App() {
       <DoctorReportModal
         isOpen={doctorReportOpen}
         onClose={() => setDoctorReportOpen(false)}
+      />
+      <CouplePairingModal
+        isOpen={couplePairingOpen}
+        onClose={() => setCouplePairingOpen(false)}
       />
     </div>
   );

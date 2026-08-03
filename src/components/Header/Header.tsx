@@ -10,9 +10,10 @@ import './Header.css';
 interface HeaderProps {
   onOpenAuth: (mode?: 'sign-in' | 'sign-up') => void;
   onOpenDoctorReport: () => void;
+  onOpenCouplePairing: () => void;
 }
 
-export function Header({ onOpenAuth, onOpenDoctorReport }: HeaderProps) {
+export function Header({ onOpenAuth, onOpenDoctorReport, onOpenCouplePairing }: HeaderProps) {
   const setActiveTab = useUIStore((state) => state.setActiveTab);
 
   return (
@@ -25,6 +26,7 @@ export function Header({ onOpenAuth, onOpenDoctorReport }: HeaderProps) {
         <LaaliUserMenu
           onOpenAuth={onOpenAuth}
           onOpenDoctorReport={onOpenDoctorReport}
+          onOpenCouplePairing={onOpenCouplePairing}
         />
       </div>
     </header>
