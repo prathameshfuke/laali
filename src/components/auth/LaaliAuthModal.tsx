@@ -121,14 +121,14 @@ export function LaaliAuthModal({
   const handleSocialSignIn = async (strategy: 'oauth_google' | 'oauth_apple') => {
     setErrorMsg(null);
     try {
-      if (clerk?.authenticateWithRedirect) {
-        await clerk.authenticateWithRedirect({
-          strategy,
-          redirectUrl: `${window.location.origin}/sso-callback`,
-          redirectUrlComplete: window.location.origin,
-        });
-      } else if (signIn?.authenticateWithRedirect) {
-        await signIn.authenticateWithRedirect({
+      const redirectFn =
+        (signIn as any)?.authenticateWithRedirect ||
+        (clerk as any)?.authenticateWithRedirect ||
+        (clerk as any)?.client?.signIn?.authenticateWithRedirect ||
+        (signUp as any)?.authenticateWithRedirect;
+
+      if (redirectFn) {
+        await redirectFn.call(signIn || clerk, {
           strategy,
           redirectUrl: `${window.location.origin}/sso-callback`,
           redirectUrlComplete: window.location.origin,
