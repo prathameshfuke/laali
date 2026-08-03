@@ -130,7 +130,7 @@ export function LaaliAuthModal({
       if (redirectFn) {
         await redirectFn.call(signIn || clerk, {
           strategy,
-          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrl: window.location.origin,
           redirectUrlComplete: window.location.origin,
         });
       } else {
