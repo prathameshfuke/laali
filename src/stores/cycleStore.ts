@@ -192,8 +192,17 @@ export const useCycleStore = create<CycleState>()(
         set({ cycles, prediction, phaseInfo, insights });
       },
 
-      // Nuclear option
+      // Complete fresh start — wipe all stored data & reset settings
       deleteAllData: () => {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          localStorage.removeItem('laali-cycle-store');
+          localStorage.removeItem('laali_paired_partner_name');
+          localStorage.removeItem('laali_partner_code');
+          localStorage.removeItem('laali_share_symptoms');
+          localStorage.removeItem('laali_share_moods');
+          localStorage.removeItem('laali_share_predictions');
+        }
+
         set({
           logs: {},
           importedCycles: [],

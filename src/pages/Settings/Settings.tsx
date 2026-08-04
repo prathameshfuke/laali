@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
+import { useClerk } from '@clerk/react';
 import { useCycleStore } from '@/stores/cycleStore';
 import { ExportService } from '@/services/ExportService';
 import './Settings.css';
@@ -37,6 +38,7 @@ const itemVariants: Variants = {
 };
 
 export function Settings() {
+  const { signOut } = useClerk();
   const { settings, updateSettings, logs, cycles, deleteAllData } = useCycleStore();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -59,12 +61,17 @@ export function Settings() {
     ExportService.exportCSV(logs);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteConfirmText.toLowerCase() === 'delete') {
       triggerHaptic();
       deleteAllData();
       setShowDeleteConfirm(false);
       setDeleteConfirmText('');
+      try {
+        await signOut();
+      } catch (err) {
+        // Ignore offline sign-out errors
+      }
     }
   };
 
