@@ -27,6 +27,7 @@ export function Toggle({ checked, onChange, label, id, disabled = false }: Toggl
 
   return (
     <div
+      id={toggleId}
       className={`toggle ${disabled ? 'toggle--disabled' : ''}`}
       onClick={handleClick}
       role="switch"

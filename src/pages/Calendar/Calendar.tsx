@@ -1,10 +1,10 @@
 /* ===========================
    Laali Calendar Page
    Monthly view, history cards, and cycle story
-   Staggered entrance animations & tactile button press feedback
+   Staggered entrance animations & tactile press feedback
    =========================== */
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { useState } from 'react';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Card } from '@/components/ui/Card';
@@ -27,7 +27,7 @@ const FLOW_COLORS: Record<string, string> = {
   heavy: '#D4607A',
 };
 
-const listContainerVariants = {
+const listContainerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
@@ -38,7 +38,7 @@ const listContainerVariants = {
   },
 };
 
-const cardItemVariants = {
+const cardItemVariants: Variants = {
   hidden: { opacity: 0, y: 14 },
   show: {
     opacity: 1,

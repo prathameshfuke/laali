@@ -5,13 +5,13 @@
    =========================== */
 
 import { useRef, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
 import { Card } from '@/components/ui/Card';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { useCycleStore } from '@/stores/cycleStore';
 import './Insights.css';
 
-const statsContainerVariants = {
+const statsContainerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
@@ -22,7 +22,7 @@ const statsContainerVariants = {
   },
 };
 
-const statItemVariants = {
+const statItemVariants: Variants = {
   hidden: { opacity: 0, y: 14 },
   show: {
     opacity: 1,

@@ -4,7 +4,7 @@
    Staggered entrance animations & tactical button feedback
    =========================== */
 
-import { motion } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
 import { CycleRing } from '@/components/CycleRing/CycleRing';
 import { DayStrip } from '@/components/DayStrip/DayStrip';
 import { PhaseBadge } from '@/components/PhaseBadge/PhaseBadge';
@@ -15,7 +15,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { formatDisplayDate, today } from '@/services/CycleEngine';
 import './Home.css';
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
@@ -26,7 +26,7 @@ const containerVariants = {
   },
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { opacity: 0, y: 14 },
   show: {
     opacity: 1,
