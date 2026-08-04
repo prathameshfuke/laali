@@ -5,7 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useUser } from '@clerk/react';
+import { useUser, AuthenticateWithRedirectCallback } from '@clerk/react';
 import { useSupabaseClient } from '@/hooks/useSupabaseClient';
 import { SupabaseSyncService } from '@/services/SupabaseSyncService';
 import { Header } from '@/components/Header/Header';
@@ -104,7 +104,7 @@ function LoadingSplash() {
     <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center', opacity: 0.7 }}>
         <img src="/logo.png" alt="Laali" style={{ height: 44, margin: '0 auto 12px', display: 'block' }} />
-        <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Loading...</p>
+        <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Signing in...</p>
       </div>
     </div>
   );
@@ -124,6 +124,14 @@ export default function App() {
   const [doctorReportOpen, setDoctorReportOpen] = useState(false);
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
   const [forceReady, setForceReady] = useState(false);
+
+  // Detect if browser URL contains Clerk SSO/OAuth callback parameters
+  const isClerkCallback = typeof window !== 'undefined' && (
+    window.location.search.includes('__clerk') ||
+    window.location.search.includes('code=') ||
+    window.location.search.includes('state=') ||
+    window.location.hash.includes('__clerk')
+  );
 
   // Sync Clerk's isSignedIn state to Zustand store
   useEffect(() => {
@@ -223,6 +231,11 @@ export default function App() {
     setAuthMode(mode);
     setAuthModalOpen(true);
   };
+
+  // ── Gate 0: Render official Clerk Callback handler if returning from OAuth ──
+  if (isClerkCallback && !isSignedIn) {
+    return <AuthenticateWithRedirectCallback />;
+  }
 
   // ── Gate 1: Loading ──
   const isReady = (isLoaded && _hydrated) || forceReady;
