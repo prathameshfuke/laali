@@ -6,6 +6,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useUser, useClerk } from '@clerk/react';
 import { Button } from '@/components/ui/Button';
+import { useCycleStore } from '@/stores/cycleStore';
 import './LaaliUserMenu.css';
 
 interface LaaliUserMenuProps {
@@ -17,6 +18,7 @@ interface LaaliUserMenuProps {
 export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePairing }: LaaliUserMenuProps) {
   const { user, isSignedIn } = useUser();
   const { signOut } = useClerk();
+  const { settings, setAuthenticated } = useCycleStore();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -31,6 +33,7 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
   }, []);
 
   const handleSignOut = async () => {
+    setAuthenticated(false);
     try {
       await signOut();
     } catch (err) {
@@ -39,7 +42,9 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
     setIsOpen(false);
   };
 
-  if (!isSignedIn || !user) {
+  const authenticated = isSignedIn || settings.isAuthenticated;
+
+  if (!authenticated) {
     return (
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
         <Button variant="ghost" size="sm" onClick={() => onOpenAuth('sign-in')}>
@@ -52,21 +57,19 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
     );
   }
 
-  const initial = user.firstName
-    ? user.firstName[0].toUpperCase()
-    : (user.primaryEmailAddress?.emailAddress[0].toUpperCase() || 'L');
-  const displayName = user.fullName || user.firstName || 'User';
-  const email = user.primaryEmailAddress?.emailAddress || '';
+  const displayName = settings.name || user?.fullName || user?.firstName || 'Account';
+  const initial = displayName[0]?.toUpperCase() || 'L';
+  const email = user?.primaryEmailAddress?.emailAddress || 'Local device storage';
 
   return (
     <div className="laali-user-menu" ref={menuRef}>
       <button className="user-trigger-btn" onClick={() => setIsOpen(!isOpen)} aria-expanded={isOpen}>
-        {user.imageUrl ? (
+        {user?.imageUrl ? (
           <img src={user.imageUrl} alt={displayName} className="user-avatar-circle" style={{ objectFit: 'cover' }} />
         ) : (
           <div className="user-avatar-circle">{initial}</div>
         )}
-        <span>{user.firstName || 'Account'}</span>
+        <span>{settings.name || user?.firstName || 'Account'}</span>
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -75,7 +78,7 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
       {isOpen && (
         <div className="laali-dropdown-menu">
           <div className="dropdown-user-info">
-            {user.imageUrl ? (
+            {user?.imageUrl ? (
               <img src={user.imageUrl} alt={displayName} className="dropdown-avatar-lg" style={{ objectFit: 'cover' }} />
             ) : (
               <div className="dropdown-avatar-lg">{initial}</div>

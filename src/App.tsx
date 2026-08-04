@@ -174,7 +174,9 @@ export default function App() {
   }
 
   // ── Gate 2: Signed out → Landing ──
-  if (!isSignedIn) {
+  const authenticated = isSignedIn || settings.isAuthenticated;
+
+  if (!authenticated) {
     return (
       <div className="app-shell">
         <Landing

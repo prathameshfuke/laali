@@ -32,6 +32,7 @@ export interface UserSettings {
   pinEnabled: boolean;
   pin?: string;
   onboardingComplete: boolean;
+  isAuthenticated: boolean;    // Session authentication state (persisted locally)
 }
 
 interface CycleState {
@@ -57,6 +58,7 @@ interface CycleState {
   deleteLog: (date: string) => void;
   importHistory: (cycles: CyclePeriod[]) => void;
   updateSettings: (updates: Partial<UserSettings>) => void;
+  setAuthenticated: (authenticated: boolean) => void;
   recalculate: () => void;
   deleteAllData: () => void;
 }
@@ -72,6 +74,7 @@ const defaultSettings: UserSettings = {
   reduceMotion: false,
   pinEnabled: false,
   onboardingComplete: false,
+  isAuthenticated: false,
 };
 
 const defaultPhase: PhaseInfo = {
@@ -171,6 +174,13 @@ export const useCycleStore = create<CycleState>()(
         }));
       },
 
+      // Set authentication state
+      setAuthenticated: (authenticated: boolean) => {
+        set(state => ({
+          settings: { ...state.settings, isAuthenticated: authenticated },
+        }));
+      },
+
       // Recalculate derived state
       recalculate: () => {
         const state = get();
@@ -208,7 +218,6 @@ export const useCycleStore = create<CycleState>()(
           if (state) {
             state.recalculate();
           }
-          // Safely update state via Zustand setState so React re-renders!
           useCycleStore.setState({ _hydrated: true });
         };
       },
