@@ -73,8 +73,6 @@ export function Onboarding() {
 
   // Partner-path state
   const [partnerName, setPartnerName] = useState('');
-  const [partnerCode, setPartnerCode] = useState('');
-  const [copiedOwnCode] = useState(false);
 
   const { updateSettings, importHistory, logDay, recalculate } = useCycleStore();
 
@@ -141,17 +139,13 @@ export function Onboarding() {
   }, [name, mascotName, lastPeriodDate, periodLength, cycleLength, importDates, updateSettings, importHistory, logDay, recalculate]);
 
   const handleCompletePartner = useCallback(() => {
-    // Save partner code to localStorage for CouplePairing to pick up
-    if (partnerCode.trim()) {
-      localStorage.setItem('laali_partner_code', partnerCode.trim().toUpperCase());
-    }
     updateSettings({
       name: partnerName.trim() || 'Partner',
       mascotName: 'Laali',
       role: 'partner',
       onboardingComplete: true,
     });
-  }, [partnerName, partnerCode, updateSettings]);
+  }, [partnerName, updateSettings]);
 
   // ── Progress dots ──
   // Primary: steps 0, 1, 2, 3 (role, info, history)
@@ -465,7 +459,7 @@ export function Onboarding() {
               <MascotDisplay state="comforted" size="sm" />
               <h1 className="onboarding__title">Set up your partner view</h1>
               <p className="onboarding__subtitle text-muted">
-                Enter your name and the pairing code shared by your partner.
+                Enter your name. You can connect with your partner's code from Settings after setup.
               </p>
 
               <div className="onboarding__form">
@@ -481,25 +475,9 @@ export function Onboarding() {
                   />
                 </div>
 
-                <div className="onboarding__field">
-                  <label className="onboarding__label" htmlFor="partner-code">
-                    Partner's pairing code
-                  </label>
-                  <input
-                    id="partner-code"
-                    type="text"
-                    value={partnerCode}
-                    onChange={(e) => setPartnerCode(e.target.value.toUpperCase())}
-                    placeholder="LAALI-XXXXX"
-                    className="onboarding__input onboarding__input--code"
-                  />
-                  <p className="onboarding__field-hint">
-                    Ask your partner to open Settings and share their pairing code with you.
-                  </p>
-                </div>
 
                 {/* Own code display for partner to share back */}
-                <div className="onboarding__partner-own-code">
+                <div className="onboarding__partner-own-code" aria-hidden="true" style={{ display: 'none' }}>
                   <div className="onboarding__partner-own-code-label">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
@@ -517,7 +495,7 @@ export function Onboarding() {
                       type="button"
                     >
                       <CopyIcon />
-                      {copiedOwnCode ? 'Copied!' : 'Copy'}
+                      Copy
                     </button>
                   </div>
                 </div>

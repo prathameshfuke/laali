@@ -1,0 +1,127 @@
+-- Pairing rebuild. This migration uses the app's existing table names
+-- (user_profiles and couple_pairings) while moving the invite code onto the
+-- primary user's profile.
+
+-- Some installations were created from the first schema, which omitted role.
+-- Add it before any trigger or backfill references it.
+alter table public.user_profiles add column if not exists role text default 'primary';
+update public.user_profiles set role = 'primary' where role is null;
+alter table public.user_profiles add column if not exists pairing_code text;
+create unique index if not exists user_profiles_pairing_code_key
+  on public.user_profiles (pairing_code) where pairing_code is not null;
+
+create or replace function public.generate_pairing_code() returns text
+language plpgsql
+volatile
+as $$
+declare
+  chars constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  code text := '';
+  i integer;
+begin
+  for i in 1..6 loop
+    code := code || substr(chars, floor(random() * length(chars) + 1)::integer, 1);
+  end loop;
+  return code;
+end;
+$$;
+
+create or replace function public.set_pairing_code() returns trigger
+language plpgsql
+as $$
+begin
+  if new.role = 'primary' and new.pairing_code is null then
+    loop
+      new.pairing_code := public.generate_pairing_code();
+      exit when not exists (
+        select 1 from public.user_profiles where pairing_code = new.pairing_code
+      );
+    end loop;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_set_pairing_code on public.user_profiles;
+create trigger trg_set_pairing_code
+before insert on public.user_profiles
+for each row execute function public.set_pairing_code();
+
+-- Backfill accounts created before the trigger existed.
+do $$
+declare profile_row record;
+begin
+  for profile_row in select user_id from public.user_profiles where role = 'primary' and pairing_code is null loop
+    loop
+      update public.user_profiles
+      set pairing_code = public.generate_pairing_code()
+      where user_id = profile_row.user_id and pairing_code is null;
+      exit when found;
+    end loop;
+  end loop;
+end $$;
+
+create unique index if not exists couple_pairings_partner_id_unique
+  on public.couple_pairings (partner_id) where partner_id is not null;
+
+-- Pair only through this function. It validates both roles and the code before
+-- linking the authenticated partner to the matching primary profile.
+create or replace function public.pair_with_code(input_code text)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  primary_profile public.user_profiles;
+  my_profile public.user_profiles;
+  normalized_code text := upper(trim(input_code));
+begin
+  select * into my_profile from public.user_profiles where user_id = (auth.jwt() ->> 'sub');
+  if my_profile.user_id is null or my_profile.role is distinct from 'partner' then
+    raise exception 'Only a partner account can pair using a code';
+  end if;
+
+  select * into primary_profile from public.user_profiles
+    where pairing_code = normalized_code and role = 'primary';
+  if primary_profile.user_id is null then
+    raise exception 'Invalid pairing code';
+  end if;
+
+  insert into public.couple_pairings (user_id, partner_id, pair_code, status)
+  values (primary_profile.user_id, my_profile.user_id, normalized_code, 'paired')
+  on conflict (partner_id) where partner_id is not null do update
+    set user_id = excluded.user_id, pair_code = excluded.pair_code, status = 'paired', updated_at = now();
+
+  return json_build_object('success', true, 'paired_with_name', coalesce(primary_profile.name, 'your partner'));
+end;
+$$;
+
+create or replace function public.regenerate_pairing_code()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare new_code text;
+begin
+  if not exists (select 1 from public.user_profiles where user_id = (auth.jwt() ->> 'sub') and role = 'primary') then
+    raise exception 'Only a primary account can generate a pairing code';
+  end if;
+  loop
+    new_code := public.generate_pairing_code();
+    exit when not exists (select 1 from public.user_profiles where pairing_code = new_code);
+  end loop;
+  update public.user_profiles set pairing_code = new_code, updated_at = now()
+    where user_id = (auth.jwt() ->> 'sub');
+  return new_code;
+end;
+$$;
+
+revoke all on function public.pair_with_code(text) from public;
+revoke all on function public.regenerate_pairing_code() from public;
+grant execute on function public.pair_with_code(text) to authenticated;
+grant execute on function public.regenerate_pairing_code() to authenticated;
+
+-- Do not let clients manufacture pairing links after this migration.
+drop policy if exists "Users can insert own pairing" on public.couple_pairings;

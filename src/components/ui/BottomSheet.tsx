@@ -4,6 +4,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { createPortal } from 'react-dom';
 import './BottomSheet.css';
 
 interface BottomSheetProps {
@@ -26,7 +27,7 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
     };
   }, [isOpen]);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <>
@@ -64,5 +65,5 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
         </>
       )}
     </AnimatePresence>
-  );
+  , document.body);
 }

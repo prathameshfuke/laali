@@ -370,6 +370,11 @@ export interface CycleInsights {
   totalCycles: number;
   streakDays: number;     // consecutive logged days ending today
   symptomFrequency: Record<string, number>; // symptom → count
+  regularityScore: number;
+  regularityLabel: 'Very regular' | 'Somewhat regular' | 'Irregular' | 'Building history';
+  currentCycleDeviation: number | null;
+  weeklyDaysLogged: number;
+  ovulationConfidenceReason: string;
 }
 
 export function calculateInsights(
@@ -379,6 +384,14 @@ export function calculateInsights(
   const completedCycles = cycles.filter(c => c.cycleLength !== undefined);
   const cycleLengths = completedCycles.map(c => c.cycleLength!);
   const periodLengths = cycles.map(c => c.periodLength);
+  const recentLengths = cycleLengths.slice(-6);
+  const recentDeviation = recentLengths.length >= 2 ? standardDeviation(recentLengths) : 0;
+  const regularityScore = recentLengths.length >= 2 ? Math.max(0, Math.round(100 - recentDeviation * 12)) : 0;
+  const regularityLabel = recentLengths.length < 6 ? 'Building history' : recentDeviation <= 2 ? 'Very regular' : recentDeviation <= 5 ? 'Somewhat regular' : 'Irregular';
+  const latestCycle = cycles[cycles.length - 1];
+  const averageCycleLength = cycleLengths.length ? Math.round(cycleLengths.reduce((a, b) => a + b, 0) / cycleLengths.length) : 28;
+  const currentCycleDeviation = latestCycle ? daysBetween(latestCycle.startDate, today()) + 1 - averageCycleLength : null;
+  const weeklyDaysLogged = Array.from({ length: 7 }, (_, i) => logs[addDays(today(), -i)] ? 1 : 0).reduce<number>((a, b) => a + b, 0);
 
   // Streak calculation
   let streakDays = 0;
@@ -400,9 +413,7 @@ export function calculateInsights(
   });
 
   return {
-    averageCycleLength: cycleLengths.length > 0
-      ? Math.round(cycleLengths.reduce((a, b) => a + b, 0) / cycleLengths.length)
-      : 28,
+    averageCycleLength,
     averagePeriodLength: periodLengths.length > 0
       ? Math.round(periodLengths.reduce((a, b) => a + b, 0) / periodLengths.length)
       : 5,
@@ -412,6 +423,11 @@ export function calculateInsights(
     totalCycles: cycles.length,
     streakDays,
     symptomFrequency,
+    regularityScore,
+    regularityLabel,
+    currentCycleDeviation,
+    weeklyDaysLogged,
+    ovulationConfidenceReason: cycleLengths.length >= 6 ? `Based on ${cycleLengths.length} tracked cycles${recentDeviation <= 2 ? ' with a consistent pattern' : ''}.` : `Based on ${cycleLengths.length} tracked cycle${cycleLengths.length === 1 ? '' : 's'} — accuracy improves as you log more.`,
   };
 }
 

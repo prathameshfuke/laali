@@ -25,7 +25,15 @@
   padding: var(--space-6, 1.5rem);
   position: relative;
   overflow: hidden;
+  max-height: min(680px, calc(100dvh - 2rem));
+  overflow-y: auto;
 }
+
+.couple-modal-close { position: absolute; right: .75rem; top: .5rem; font-size: 1.75rem; line-height: 1; color: var(--color-ink-muted); }
+.couple-code-help, .couple-partner-form > p, .couple-success p { color: var(--color-ink-muted); font-size: var(--font-size-small); line-height: 1.5; margin: .75rem 0; }
+.couple-code-actions { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
+.couple-partner-form, .couple-success { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-3); }
+.couple-partner-form input { text-align: center; letter-spacing: .12em; font-weight: 700; }
 
 .couple-modal-header {
   text-align: center;

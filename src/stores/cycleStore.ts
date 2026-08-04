@@ -96,6 +96,11 @@ const defaultInsights: CycleInsights = {
   totalCycles: 0,
   streakDays: 0,
   symptomFrequency: {},
+  regularityScore: 0,
+  regularityLabel: 'Building history',
+  currentCycleDeviation: null,
+  weeklyDaysLogged: 0,
+  ovulationConfidenceReason: 'Log more cycles to improve predictions.',
 };
 
 export const useCycleStore = create<CycleState>()(

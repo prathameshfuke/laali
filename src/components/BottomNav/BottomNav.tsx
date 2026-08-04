@@ -4,7 +4,7 @@
    =========================== */
 
 import { motion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useUIStore } from '@/stores/uiStore';
 import { useCycleStore } from '@/stores/cycleStore';
 import './BottomNav.css';
@@ -89,7 +89,7 @@ export function BottomNav() {
   const tabs = role === 'partner' ? PARTNER_TABS : PRIMARY_TABS;
 
   return (
-    <nav className="bottom-nav" role="tablist" aria-label="Main navigation">
+    <nav className="bottom-nav" style={{ '--nav-tabs': tabs.length } as CSSProperties} role="tablist" aria-label="Main navigation">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         const isFab = tab.isFab;

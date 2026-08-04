@@ -190,11 +190,26 @@ export function Insights() {
       ) : (
         <>
           {!hasEnoughData ? (
-            <motion.div
-              className="insights-page__empty"
+            <motion.div className="insights-page__empty"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
             >
+              <motion.div variants={statItemVariants}>
+                <Card variant="outlined" padding="md">
+                  <div className="insights-page__digest"><div><span className="insights-page__eyebrow">THIS WEEK</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
+                </Card>
+              </motion.div>
+
+              <motion.div variants={statItemVariants}>
+                <Card variant="elevated" padding="md">
+                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">CYCLE REGULARITY</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
+                </Card>
+              </motion.div>
+
+              <div className="insights-page__stats insights-page__stats--insight-cards">
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">THIS CYCLE</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : `${Math.abs(insights.currentCycleDeviation)} day${Math.abs(insights.currentCycleDeviation) === 1 ? '' : 's'} ${insights.currentCycleDeviation >= 0 ? 'longer' : 'shorter'}`}</strong><p className="text-muted">than your usual cycle so far</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">OVULATION CONFIDENCE</span><strong className="insights-page__insight-value">{Math.round((insights.regularityScore || 45))}%</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
+              </div>
               <MascotDisplay state="neutral" size="lg" showLabel={false} />
               <h2>Not enough data yet</h2>
               <p className="text-muted">
@@ -203,11 +218,25 @@ export function Insights() {
               </p>
             </motion.div>
           ) : (
-            <motion.div
+            <motion.div className="insights-page__content"
               variants={statsContainerVariants}
               initial="hidden"
               animate="show"
             >
+              <motion.div variants={statItemVariants}>
+                <Card variant="outlined" padding="md">
+                  <div className="insights-page__digest"><div><span className="insights-page__eyebrow">THIS WEEK</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
+                </Card>
+              </motion.div>
+              <motion.div variants={statItemVariants}>
+                <Card variant="elevated" padding="md">
+                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">CYCLE REGULARITY</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
+                </Card>
+              </motion.div>
+              <div className="insights-page__stats insights-page__stats--insight-cards">
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">THIS CYCLE</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : `${Math.abs(insights.currentCycleDeviation)} day${Math.abs(insights.currentCycleDeviation) === 1 ? '' : 's'} ${insights.currentCycleDeviation >= 0 ? 'longer' : 'shorter'}`}</strong><p className="text-muted">than your usual cycle so far</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">OVULATION CONFIDENCE</span><strong className="insights-page__insight-value">{Math.round((insights.regularityScore || 45))}%</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
+              </div>
               {/* Stats grid */}
               <div className="insights-page__stats">
                 <motion.div variants={statItemVariants}>
