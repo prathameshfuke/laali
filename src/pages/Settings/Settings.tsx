@@ -69,7 +69,7 @@ export function Settings() {
       setDeleteConfirmText('');
       try {
         await signOut();
-      } catch (err) {
+      } catch {
         // Ignore offline sign-out errors
       }
     }

@@ -1,7 +1,7 @@
 /* ===========================
    Laali Auth Modal
-   Real Clerk auth + Local Offline Guest Auth
-   Framer Motion spring physics & tactile button animations
+   Clerk Auth Integration & Guest Entry
+   Clean authentication handling with zero background flashes
    =========================== */
 
 import { useState } from 'react';
@@ -69,18 +69,21 @@ export function LaaliAuthModal({
         const result = await signIn.create({ identifier: email, password });
 
         if (result?.status === 'complete') {
-          setAuthenticated(true);
           const activeFn = clerkSignIn?.setActive || clerk?.setActive;
           if (activeFn) {
             await activeFn({ session: result.createdSessionId });
           }
+          setAuthenticated(true);
           onClose();
           return;
+        } else {
+          setErrorMsg('Sign in incomplete. Please check your details.');
         }
+      } else {
+        // Standalone offline guest fallback
+        setAuthenticated(true);
+        onClose();
       }
-      // If standalone/offline mode or Clerk incomplete
-      setAuthenticated(true);
-      onClose();
     } catch (err: any) {
       const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Failed to sign in.';
       setErrorMsg(message);
@@ -109,10 +112,10 @@ export function LaaliAuthModal({
           setInfoMsg('Verification code sent to your email.');
           return;
         }
+      } else {
+        setAuthenticated(true);
+        onClose();
       }
-      // Fallback local authentication
-      setAuthenticated(true);
-      onClose();
     } catch (err: any) {
       const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Failed to create account.';
       setErrorMsg(message);
@@ -136,17 +139,20 @@ export function LaaliAuthModal({
         const completeSignUp = await signUp.attemptEmailAddressVerification({ code });
 
         if (completeSignUp?.status === 'complete') {
-          setAuthenticated(true);
           const activeFn = clerkSignUp?.setActive || clerk?.setActive;
           if (activeFn) {
             await activeFn({ session: completeSignUp.createdSessionId });
           }
+          setAuthenticated(true);
           onClose();
           return;
+        } else {
+          setErrorMsg('Verification incomplete. Please check the code and try again.');
         }
+      } else {
+        setAuthenticated(true);
+        onClose();
       }
-      setAuthenticated(true);
-      onClose();
     } catch (err: any) {
       const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Invalid verification code.';
       setErrorMsg(message);
@@ -166,21 +172,19 @@ export function LaaliAuthModal({
         (signUp as any)?.authenticateWithRedirect;
 
       if (redirectFn) {
-        setAuthenticated(true);
+        // Initiate OAuth redirect — do NOT set authenticated state prematurely!
         await redirectFn.call(signIn || clerk, {
           strategy,
           redirectUrl: window.location.origin,
           redirectUrlComplete: window.location.origin,
         });
       } else {
-        setAuthenticated(true);
-        onClose();
+        setErrorMsg('Social auth not initialized. Please use email or guest mode.');
       }
     } catch (err: any) {
       console.error('Social sign in error:', err);
-      // If social sign in fails, fall back to guest session
-      setAuthenticated(true);
-      onClose();
+      const message = err?.errors?.[0]?.longMessage || err?.errors?.[0]?.message || err?.message || 'Social sign in failed.';
+      setErrorMsg(message);
     }
   };
 

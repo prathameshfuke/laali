@@ -30,9 +30,9 @@ function getOrganicRadius(angle: number, baseRadius: number): number {
 export function CycleRing({
   dayInCycle,
   cycleLength,
-  periodLength,
+  periodLength = 5,
   phase,
-  prediction,
+  prediction: _prediction,
   daysUntilNextPeriod,
   onLogClick,
 }: CycleRingProps) {
@@ -148,13 +148,14 @@ export function CycleRing({
     blendBoundary(follicularEnd / safeCycleLength, phaseColors.follicular, phaseColors.ovulation);
     blendBoundary(ovulationEnd / safeCycleLength, phaseColors.ovulation, phaseColors.luteal);
 
+    // ── Fertile Window Arc Highlight ──
     const fertileStartDay = Math.max(1, (safeCycleLength - 14) - 5);
     const fertileEndDay = Math.min(safeCycleLength, (safeCycleLength - 14) + 1);
 
     const fertileStartFrac = (fertileStartDay - 1) / safeCycleLength;
     const fertileEndFrac = Math.min(fertileEndDay / safeCycleLength, elapsedFrac);
 
-    if (false && fertileEndFrac > fertileStartFrac) {
+    if (fertileEndFrac > fertileStartFrac) {
       const fSteps = Math.max(10, Math.floor((fertileEndFrac - fertileStartFrac) * steps));
       ctx.beginPath();
       for (let i = 0; i <= fSteps; i++) {
@@ -169,26 +170,7 @@ export function CycleRing({
       ctx.stroke();
     }
 
-    // ── 3. Period Days Arc (Dusty Rose) ──
-    // The continuous elapsed arc above already includes period days. Keep this
-    // legacy path dormant so it cannot overpaint the fertile-window segment.
-    const periodFrac = 0;
-    if (periodFrac > 0) {
-      const pSteps = Math.max(10, Math.floor(periodFrac * steps));
-      ctx.beginPath();
-      for (let i = 0; i <= pSteps; i++) {
-        const frac = (i / pSteps) * periodFrac;
-        const pt = getRingPoint(frac);
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      }
-      ctx.strokeStyle = '#E8879E';
-      ctx.lineWidth = lineWidth;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    }
-
-    // ── 4. Day Dot Markers Around the Ring ──
+    // ── 3. Day Dot Markers Around the Ring ──
     for (let day = 1; day <= cycleLength; day++) {
       const frac = (day - 1) / cycleLength;
       const pt = getRingPoint(frac);
@@ -202,7 +184,7 @@ export function CycleRing({
       ctx.fill();
     }
 
-    // ── 5. Current Day Marker ──
+    // ── 4. Current Day Marker ──
     const currentFrac = (Math.max(1, dayInCycle) - 1) / cycleLength;
     const markerPt = getRingPoint(currentFrac);
     markerPosRef.current = { x: markerPt.x, y: markerPt.y };
@@ -226,7 +208,7 @@ export function CycleRing({
     ctx.fill();
 
     ctx.restore();
-  }, [dayInCycle, cycleLength, periodLength, phase, prediction, daysUntilNextPeriod, getPhaseColor]);
+  }, [dayInCycle, cycleLength, periodLength, phase, getPhaseColor]);
 
   // Animation loop
   useEffect(() => {

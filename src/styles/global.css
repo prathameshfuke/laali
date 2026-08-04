@@ -1,5 +1,6 @@
 /* ===========================
    Laali Global Styles
+   iOS Native PWA & Zoom Lock Enhanced
    =========================== */
 
 @import './tokens.css';
@@ -21,6 +22,8 @@ html {
   font-size: 16px;
   height: 100%;
   overflow: hidden;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -32,8 +35,11 @@ body {
   background-color: var(--color-bg);
   height: 100%;
   overflow: hidden;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #root {
@@ -41,7 +47,7 @@ body {
   overflow: hidden;
 }
 
-/* ── App Shell ── */
+/* ── App Shell (iOS Notch & Home Bar Safe-Area Aware) ── */
 .app-shell {
   max-width: var(--max-width-app);
   margin: 0 auto;
@@ -49,6 +55,10 @@ body {
   position: relative;
   overflow: hidden;
   background-color: var(--color-bg);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .page-content {
@@ -57,11 +67,18 @@ body {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
 }
 
 .page-content::-webkit-scrollbar {
   width: 0;
   display: none;
+}
+
+/* Allow text selection in inputs and textareas */
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* ── Typography ── */
@@ -109,6 +126,7 @@ button {
   font-size: inherit;
   color: inherit;
   outline: none;
+  touch-action: manipulation;
 }
 
 button:focus-visible {
@@ -128,6 +146,7 @@ img {
   max-width: 100%;
   height: auto;
   display: block;
+  -webkit-user-drag: none;
 }
 
 /* ── Inputs ── */

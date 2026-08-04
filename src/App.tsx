@@ -1,12 +1,13 @@
 /* ===========================
    Laali Web Companion App Shell
-   Auth-gated: Landing → Sign In → Onboarding → App
-   Role-aware: Primary (full app) vs Partner (partner dashboard)
+   Auth-gated & Supabase Cloud DB Synced
    =========================== */
 
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useUser } from '@clerk/react';
+import { useSupabaseClient } from '@/hooks/useSupabaseClient';
+import { SupabaseSyncService } from '@/services/SupabaseSyncService';
 import { Header } from '@/components/Header/Header';
 import { BottomNav } from '@/components/BottomNav/BottomNav';
 import { Landing } from '@/pages/Landing/Landing';
@@ -31,7 +32,7 @@ const pageVariants = {
   exit: { opacity: 0, y: -8 },
 };
 
-// ── Primary app content (cycle tracker tabs) ──────────────────────────────
+// ── Primary app content ───────────────────────────────────────────────────
 
 function PrimaryAppContent() {
   const { activeTab } = useUIStore();
@@ -66,7 +67,7 @@ function PrimaryAppContent() {
   );
 }
 
-// ── Partner app content (simplified view) ────────────────────────────────
+// ── Partner app content ──────────────────────────────────────────────────
 
 function PartnerAppContent() {
   const { activeTab } = useUIStore();
@@ -112,8 +113,9 @@ function LoadingSplash() {
 // ── Root App ──────────────────────────────────────────────────────────────
 
 export default function App() {
-  const { isSignedIn, isLoaded } = useUser();
-  const { settings, _hydrated, recalculate } = useCycleStore();
+  const { user, isSignedIn, isLoaded } = useUser();
+  const { supabase } = useSupabaseClient();
+  const { settings, logs, _hydrated, updateSettings, recalculate } = useCycleStore();
   const activeTab = useUIStore((state) => state.activeTab);
   const setActiveTab = useUIStore((state) => state.setActiveTab);
 
@@ -123,7 +125,7 @@ export default function App() {
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
   const [forceReady, setForceReady] = useState(false);
 
-  // Check if store already hydrated or trigger fallback after 1.2s max to prevent stuck splash screen
+  // Check store hydration and fallback timer
   useEffect(() => {
     if (useCycleStore.persist?.hasHydrated?.()) {
       useCycleStore.setState({ _hydrated: true });
@@ -135,12 +137,50 @@ export default function App() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Recalculate cycle predictions on mount
+  // Supabase Cloud Fetch on User Sign-in
+  useEffect(() => {
+    if (isSignedIn && user?.id) {
+      // 1. Fetch user profile from Supabase
+      SupabaseSyncService.fetchUserProfile(supabase, user.id).then((profile) => {
+        if (profile) {
+          updateSettings(profile);
+        }
+      });
+
+      // 2. Fetch cycle logs from Supabase
+      SupabaseSyncService.fetchCycleLogs(supabase, user.id).then((fetchedLogs) => {
+        if (fetchedLogs && Object.keys(fetchedLogs).length > 0) {
+          useCycleStore.setState((prev) => ({
+            logs: { ...prev.logs, ...fetchedLogs },
+          }));
+          recalculate();
+        }
+      });
+    }
+  }, [isSignedIn, user?.id, supabase, updateSettings, recalculate]);
+
+  // Auto-sync User Profile to Supabase Cloud DB whenever settings change
+  useEffect(() => {
+    if (isSignedIn && user?.id && settings.onboardingComplete) {
+      SupabaseSyncService.syncUserProfile(supabase, user.id, settings);
+    }
+  }, [settings, isSignedIn, user?.id, supabase]);
+
+  // Auto-sync Logs to Supabase Cloud DB whenever logs change
+  useEffect(() => {
+    if (isSignedIn && user?.id && settings.onboardingComplete) {
+      Object.entries(logs).forEach(([logDate, log]) => {
+        SupabaseSyncService.syncCycleLog(supabase, user.id, logDate, log);
+      });
+    }
+  }, [logs, isSignedIn, user?.id, supabase, settings.onboardingComplete]);
+
+  // Recalculate predictions on mount
   useEffect(() => {
     recalculate();
   }, [recalculate]);
 
-  // Set correct default tab for partner role on first load
+  // Set default tab for partner role
   useEffect(() => {
     if (_hydrated && settings.role === 'partner' && activeTab === 'home') {
       setActiveTab('partner-home');
@@ -167,14 +207,14 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
-  // ── Gate 1: Wait for Clerk AND Zustand to finish loading (with 1.2s fallback limit) ──
+  // ── Gate 1: Loading ──
   const isReady = (isLoaded && _hydrated) || forceReady;
   if (!isReady) {
     return <LoadingSplash />;
   }
 
   // ── Gate 2: Signed out → Landing ──
-  const authenticated = isSignedIn || settings.isAuthenticated;
+  const authenticated = Boolean(isSignedIn || settings.isAuthenticated);
 
   if (!authenticated) {
     return (
@@ -192,7 +232,7 @@ export default function App() {
     );
   }
 
-  // ── Gate 3: Signed in but onboarding not complete ──
+  // ── Gate 3: Onboarding ──
   if (!settings.onboardingComplete) {
     return (
       <div className="app-shell">
@@ -204,7 +244,7 @@ export default function App() {
   const isPartner = settings.role === 'partner';
   const hideNav = !isPartner && ['today', 'phase'].includes(activeTab);
 
-  // ── Signed in + onboarded → Full app (role-aware) ──
+  // ── Gate 4: App ──
   return (
     <div className="app-shell">
       <Header
