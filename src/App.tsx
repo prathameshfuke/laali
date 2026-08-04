@@ -104,7 +104,7 @@ function LoadingSplash() {
     <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center', opacity: 0.7 }}>
         <img src="/logo.png" alt="Laali" style={{ height: 44, margin: '0 auto 12px', display: 'block' }} />
-        <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Loading...</p>
+        <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Signing in...</p>
       </div>
     </div>
   );
@@ -115,7 +115,7 @@ function LoadingSplash() {
 export default function App() {
   const { user, isSignedIn, isLoaded } = useUser();
   const { supabase } = useSupabaseClient();
-  const { settings, logs, _hydrated, updateSettings, recalculate } = useCycleStore();
+  const { settings, logs, _hydrated, updateSettings, setAuthenticated, recalculate } = useCycleStore();
   const activeTab = useUIStore((state) => state.activeTab);
   const setActiveTab = useUIStore((state) => state.setActiveTab);
 
@@ -124,6 +124,21 @@ export default function App() {
   const [doctorReportOpen, setDoctorReportOpen] = useState(false);
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
   const [forceReady, setForceReady] = useState(false);
+
+  // Detect if the browser URL currently contains Clerk OAuth callback parameters
+  const isClerkCallback = typeof window !== 'undefined' && (
+    window.location.search.includes('__clerk') ||
+    window.location.search.includes('code=') ||
+    window.location.search.includes('state=') ||
+    window.location.hash.includes('__clerk')
+  );
+
+  // Sync Clerk's isSignedIn state to Zustand store
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      setAuthenticated(true);
+    }
+  }, [isLoaded, isSignedIn, setAuthenticated]);
 
   // Check store hydration and fallback timer
   useEffect(() => {
@@ -140,6 +155,8 @@ export default function App() {
   // Supabase Cloud Fetch on User Sign-in
   useEffect(() => {
     if (isSignedIn && user?.id) {
+      setAuthenticated(true);
+
       // 1. Fetch user profile from Supabase
       SupabaseSyncService.fetchUserProfile(supabase, user.id).then((profile) => {
         if (profile) {
@@ -157,7 +174,7 @@ export default function App() {
         }
       });
     }
-  }, [isSignedIn, user?.id, supabase, updateSettings, recalculate]);
+  }, [isSignedIn, user?.id, supabase, updateSettings, setAuthenticated, recalculate]);
 
   // Auto-sync User Profile to Supabase Cloud DB whenever settings change
   useEffect(() => {
@@ -207,9 +224,11 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
-  // ── Gate 1: Loading ──
+  // ── Gate 1: Loading & OAuth Processing ──
   const isReady = (isLoaded && _hydrated) || forceReady;
-  if (!isReady) {
+  const isProcessingAuth = !isLoaded || (isClerkCallback && !isSignedIn);
+
+  if (!isReady || isProcessingAuth) {
     return <LoadingSplash />;
   }
 
