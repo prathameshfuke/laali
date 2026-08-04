@@ -140,10 +140,8 @@ export const useCycleStore = create<CycleState>()(
       // Import historical cycles
       importHistory: (cycles: CyclePeriod[]) => {
         set(state => {
-          // Convert imported cycles into day logs
           const newLogs = { ...state.logs };
           cycles.forEach(cycle => {
-            // Create flow logs for each day of each imported period
             const startDate = new Date(cycle.startDate);
             for (let i = 0; i < cycle.periodLength; i++) {
               const d = new Date(startDate);
@@ -207,11 +205,11 @@ export const useCycleStore = create<CycleState>()(
       }),
       onRehydrateStorage: () => {
         return (state) => {
-          // Recalculate derived state after rehydration and mark store as hydrated
           if (state) {
             state.recalculate();
-            state._hydrated = true;
           }
+          // Safely update state via Zustand setState so React re-renders!
+          useCycleStore.setState({ _hydrated: true });
         };
       },
     }

@@ -101,8 +101,8 @@ function PartnerAppContent() {
 function LoadingSplash() {
   return (
     <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center', opacity: 0.5 }}>
-        <img src="/logo.png" alt="Laali" style={{ height: 48, margin: '0 auto 12px', display: 'block' }} />
+      <div style={{ textAlign: 'center', opacity: 0.7 }}>
+        <img src="/logo.png" alt="Laali" style={{ height: 44, margin: '0 auto 12px', display: 'block' }} />
         <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Loading...</p>
       </div>
     </div>
@@ -121,6 +121,19 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [doctorReportOpen, setDoctorReportOpen] = useState(false);
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
+  const [forceReady, setForceReady] = useState(false);
+
+  // Check if store already hydrated or trigger fallback after 1.2s max to prevent stuck splash screen
+  useEffect(() => {
+    if (useCycleStore.persist?.hasHydrated?.()) {
+      useCycleStore.setState({ _hydrated: true });
+    }
+    const timer = setTimeout(() => {
+      setForceReady(true);
+      useCycleStore.setState({ _hydrated: true });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Recalculate cycle predictions on mount
   useEffect(() => {
@@ -154,10 +167,9 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
-  // ── Gate 1: Wait for Clerk AND Zustand to finish loading ──
-  // Without this, `onboardingComplete` reads as `false` during Zustand rehydration
-  // even for returning users — causing the false redirect loop.
-  if (!isLoaded || !_hydrated) {
+  // ── Gate 1: Wait for Clerk AND Zustand to finish loading (with 1.2s fallback limit) ──
+  const isReady = (isLoaded && _hydrated) || forceReady;
+  if (!isReady) {
     return <LoadingSplash />;
   }
 
