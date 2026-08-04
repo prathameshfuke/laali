@@ -25,6 +25,9 @@ export function TagSelector({
   const [customValue, setCustomValue] = useState('');
 
   const toggleTag = (tag: string) => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(8);
+    }
     if (selectedTags.includes(tag)) {
       onChange(selectedTags.filter(t => t !== tag));
     } else {

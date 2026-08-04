@@ -6,6 +6,7 @@
   justify-content: space-between;
   cursor: pointer;
   gap: var(--space-3);
+  user-select: none;
 }
 
 .toggle--disabled {
@@ -19,11 +20,6 @@
   flex: 1;
 }
 
-.toggle__track-wrapper {
-  position: relative;
-  flex-shrink: 0;
-}
-
 .toggle__track {
   width: 48px;
   height: 28px;
@@ -31,6 +27,7 @@
   background: var(--color-border);
   transition: background var(--duration-normal) var(--ease-smooth);
   position: relative;
+  flex-shrink: 0;
 }
 
 .toggle__track--on {
@@ -45,10 +42,5 @@
   height: 22px;
   border-radius: var(--radius-full);
   background: white;
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--duration-normal) var(--ease-spring);
-}
-
-.toggle__track--on .toggle__thumb {
-  transform: translateX(20px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }

@@ -1,6 +1,7 @@
 /* ===========================
    Laali Web Companion App Shell
    Auth-gated: Landing → Sign In → Onboarding → App
+   Role-aware: Primary (full app) vs Partner (partner dashboard)
    =========================== */
 
 import { useState, useEffect } from 'react';
@@ -17,6 +18,7 @@ import { Settings } from '@/pages/Settings/Settings';
 import { Onboarding } from '@/pages/Onboarding/Onboarding';
 import { Today } from '@/pages/Today/Today';
 import { PhaseGuide } from '@/pages/PhaseGuide/PhaseGuide';
+import { PartnerDashboard } from '@/pages/PartnerDashboard/PartnerDashboard';
 import { LaaliAuthModal } from '@/components/auth/LaaliAuthModal';
 import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
 import { CouplePairingModal } from '@/components/CouplePairing/CouplePairingModal';
@@ -29,19 +31,21 @@ const pageVariants = {
   exit: { opacity: 0, y: -8 },
 };
 
-function AppContent() {
+// ── Primary app content (cycle tracker tabs) ──────────────────────────────
+
+function PrimaryAppContent() {
   const { activeTab } = useUIStore();
 
   const renderPage = () => {
     switch (activeTab) {
-      case 'home': return <Home />;
+      case 'home':     return <Home />;
       case 'calendar': return <Calendar />;
-      case 'log': return <LogEntry />;
+      case 'log':      return <LogEntry />;
       case 'insights': return <Insights />;
       case 'settings': return <Settings />;
-      case 'today': return <Today />;
-      case 'phase': return <PhaseGuide />;
-      default: return <Home />;
+      case 'today':    return <Today />;
+      case 'phase':    return <PhaseGuide />;
+      default:         return <Home />;
     }
   };
 
@@ -62,10 +66,56 @@ function AppContent() {
   );
 }
 
+// ── Partner app content (simplified view) ────────────────────────────────
+
+function PartnerAppContent() {
+  const { activeTab } = useUIStore();
+
+  const renderPage = () => {
+    switch (activeTab) {
+      case 'settings':     return <Settings />;
+      case 'partner-home':
+      default:             return <PartnerDashboard />;
+    }
+  };
+
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={activeTab}
+        className="page-content"
+        variants={pageVariants}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+      >
+        {renderPage()}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+// ── Loading splash ────────────────────────────────────────────────────────
+
+function LoadingSplash() {
+  return (
+    <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ textAlign: 'center', opacity: 0.5 }}>
+        <img src="/logo.png" alt="Laali" style={{ height: 48, margin: '0 auto 12px', display: 'block' }} />
+        <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Loading...</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Root App ──────────────────────────────────────────────────────────────
+
 export default function App() {
   const { isSignedIn, isLoaded } = useUser();
-  const { settings, recalculate } = useCycleStore();
+  const { settings, _hydrated, recalculate } = useCycleStore();
   const activeTab = useUIStore((state) => state.activeTab);
+  const setActiveTab = useUIStore((state) => state.setActiveTab);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
@@ -76,6 +126,13 @@ export default function App() {
   useEffect(() => {
     recalculate();
   }, [recalculate]);
+
+  // Set correct default tab for partner role on first load
+  useEffect(() => {
+    if (_hydrated && settings.role === 'partner' && activeTab === 'home') {
+      setActiveTab('partner-home');
+    }
+  }, [_hydrated, settings.role, activeTab, setActiveTab]);
 
   // Apply reduce motion setting
   useEffect(() => {
@@ -97,19 +154,14 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
-  // ── Loading state ──
-  if (!isLoaded) {
-    return (
-      <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center', opacity: 0.5 }}>
-          <img src="/logo.png" alt="Laali" style={{ height: 48, margin: '0 auto 12px' }} />
-          <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Loading...</p>
-        </div>
-      </div>
-    );
+  // ── Gate 1: Wait for Clerk AND Zustand to finish loading ──
+  // Without this, `onboardingComplete` reads as `false` during Zustand rehydration
+  // even for returning users — causing the false redirect loop.
+  if (!isLoaded || !_hydrated) {
+    return <LoadingSplash />;
   }
 
-  // ── Signed out → Landing page ──
+  // ── Gate 2: Signed out → Landing ──
   if (!isSignedIn) {
     return (
       <div className="app-shell">
@@ -126,7 +178,7 @@ export default function App() {
     );
   }
 
-  // ── Signed in but onboarding not complete ──
+  // ── Gate 3: Signed in but onboarding not complete ──
   if (!settings.onboardingComplete) {
     return (
       <div className="app-shell">
@@ -135,7 +187,10 @@ export default function App() {
     );
   }
 
-  // ── Signed in + onboarded → Full app ──
+  const isPartner = settings.role === 'partner';
+  const hideNav = !isPartner && ['today', 'phase'].includes(activeTab);
+
+  // ── Signed in + onboarded → Full app (role-aware) ──
   return (
     <div className="app-shell">
       <Header
@@ -143,8 +198,10 @@ export default function App() {
         onOpenDoctorReport={() => setDoctorReportOpen(true)}
         onOpenCouplePairing={() => setCouplePairingOpen(true)}
       />
-      <AppContent />
-      {!['today', 'phase'].includes(activeTab) && <BottomNav />}
+
+      {isPartner ? <PartnerAppContent /> : <PrimaryAppContent />}
+
+      {!hideNav && <BottomNav />}
 
       <LaaliAuthModal
         isOpen={authModalOpen}

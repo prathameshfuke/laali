@@ -18,9 +18,12 @@ import {
   today,
 } from '@/services/CycleEngine';
 
+export type UserRole = 'primary' | 'partner' | null;
+
 export interface UserSettings {
   name: string;
   mascotName: string;
+  role: UserRole;              // 'primary' = cycle tracker, 'partner' = couple partner view
   periodLength: number;        // Default/initial period length
   cycleLength: number;         // Default/initial cycle length
   tempUnit: 'C' | 'F';
@@ -45,6 +48,9 @@ interface CycleState {
   phaseInfo: PhaseInfo;
   insights: CycleInsights;
 
+  // Hydration sentinel — true after persist middleware rehydrates from localStorage
+  _hydrated: boolean;
+
   // Actions
   logDay: (date: string, log: DayLog) => void;
   updateLog: (date: string, updates: Partial<DayLog>) => void;
@@ -58,6 +64,7 @@ interface CycleState {
 const defaultSettings: UserSettings = {
   name: '',
   mascotName: 'Laali',
+  role: null,
   periodLength: 5,
   cycleLength: 28,
   tempUnit: 'C',
@@ -99,6 +106,7 @@ export const useCycleStore = create<CycleState>()(
       prediction: null,
       phaseInfo: { ...defaultPhase },
       insights: { ...defaultInsights },
+      _hydrated: false,
 
       // Log a day
       logDay: (date: string, log: DayLog) => {
@@ -199,9 +207,10 @@ export const useCycleStore = create<CycleState>()(
       }),
       onRehydrateStorage: () => {
         return (state) => {
-          // Recalculate derived state after rehydration
+          // Recalculate derived state after rehydration and mark store as hydrated
           if (state) {
             state.recalculate();
+            state._hydrated = true;
           }
         };
       },

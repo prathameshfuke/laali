@@ -1,0 +1,222 @@
+/* ===========================
+   Laali Partner Dashboard
+   Simplified home for Partner-role users:
+   shows connected partner's cycle phase and mood
+   Staggered entrance animations & tactile press feedback
+   =========================== */
+
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { useUser } from '@clerk/react';
+import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
+import { Card } from '@/components/ui/Card';
+import { useCycleStore } from '@/stores/cycleStore';
+import { useUIStore } from '@/stores/uiStore';
+import './PartnerDashboard.css';
+
+// ── Phase pill helpers ─────────────────────────────────────────────────────
+
+const PHASE_LABELS: Record<string, string> = {
+  menstrual:   'Menstrual',
+  follicular:  'Follicular',
+  ovulation:   'Ovulation',
+  luteal:      'Luteal',
+};
+
+const PHASE_COLORS: Record<string, string> = {
+  menstrual:  'var(--color-phase-menstrual)',
+  follicular: 'var(--color-phase-follicular)',
+  ovulation:  'var(--color-phase-ovulation)',
+  luteal:     'var(--color-phase-luteal)',
+};
+
+const PHASE_BG: Record<string, string> = {
+  menstrual:  'var(--color-phase-menstrual-bg)',
+  follicular: 'var(--color-phase-follicular-bg)',
+  ovulation:  'var(--color-phase-ovulation-bg, #EDFAF4)',
+  luteal:     'var(--color-phase-luteal-bg)',
+};
+
+const CARE_TIPS: Record<string, string[]> = {
+  menstrual: [
+    'Warmth and rest are most comforting right now.',
+    'Gentle check-ins matter more than solutions.',
+    'A heating pad or warm drink can go a long way.',
+  ],
+  follicular: [
+    'Energy is rising — great time for plans together.',
+    'She may feel more social and adventurous.',
+    'Support creative or new activities today.',
+  ],
+  ovulation: [
+    'Peak energy and confidence phase.',
+    'Communication feels easier right now.',
+    'Great time for meaningful conversations.',
+  ],
+  luteal: [
+    'Mood may shift — patience and presence help.',
+    'Avoid unnecessary conflict or pressure.',
+    'Small gestures of care mean a lot.',
+  ],
+};
+
+function getTip(phase: string): string {
+  const tips = CARE_TIPS[phase] || ['Checking in shows you care.'];
+  return tips[Math.floor(Math.random() * tips.length)];
+}
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 14 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 300, damping: 24 },
+  },
+};
+
+export function PartnerDashboard() {
+  const { user } = useUser();
+  const { settings } = useCycleStore();
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
+
+  const partnerName = localStorage.getItem('laali_paired_partner_name');
+  const partnerCode = localStorage.getItem('laali_partner_code');
+  const isPaired = Boolean(partnerName && partnerCode);
+
+  const [sharedPhase] = useState<string | null>(null);
+  const [careTip] = useState(() => getTip(sharedPhase || 'luteal'));
+
+  const greeting = settings.name
+    ? `Hi, ${settings.name}`
+    : user?.firstName
+      ? `Hi, ${user.firstName}`
+      : 'Hello';
+
+  const today = new Date().toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric',
+  });
+
+  const triggerHaptic = () => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(8);
+    }
+  };
+
+  return (
+    <motion.div
+      className="partner-dashboard"
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+    >
+      {/* Header greeting */}
+      <motion.div className="partner-dashboard__header" variants={itemVariants}>
+        <div className="partner-dashboard__greeting">{greeting}</div>
+        <div className="partner-dashboard__date">{today}</div>
+      </motion.div>
+
+      {isPaired ? (
+        <>
+          {/* Partner phase card */}
+          <motion.div variants={itemVariants}>
+            <Card variant="elevated" padding="md">
+              <div className="partner-dashboard__phase-header">
+                <div className="partner-dashboard__partner-badge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                  </svg>
+                  {partnerName}
+                </div>
+              </div>
+
+              {sharedPhase ? (
+                <div className="partner-dashboard__phase-content">
+                  <div
+                    className="partner-dashboard__phase-pill"
+                    style={{
+                      background: PHASE_BG[sharedPhase],
+                      color: PHASE_COLORS[sharedPhase],
+                    }}
+                  >
+                    {PHASE_LABELS[sharedPhase] || sharedPhase} phase
+                  </div>
+                  <MascotDisplay state="neutral" size="sm" />
+                  <p className="partner-dashboard__phase-desc">
+                    {partnerName} is in the <strong>{PHASE_LABELS[sharedPhase] || sharedPhase}</strong> phase.
+                  </p>
+                </div>
+              ) : (
+                <div className="partner-dashboard__phase-pending">
+                  <MascotDisplay state="neutral" size="sm" />
+                  <p className="partner-dashboard__pending-text">
+                    Waiting for {partnerName} to share their phase.
+                    They can enable sharing in their Settings.
+                  </p>
+                </div>
+              )}
+            </Card>
+          </motion.div>
+
+          {/* Care tip card */}
+          <motion.div variants={itemVariants}>
+            <Card variant="outlined" padding="md">
+              <div className="partner-dashboard__tip-header">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-rose)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                Care tip for today
+              </div>
+              <p className="partner-dashboard__tip-text">{careTip}</p>
+            </Card>
+          </motion.div>
+        </>
+      ) : (
+        /* Not paired yet */
+        <motion.div variants={itemVariants}>
+          <Card variant="elevated" padding="md">
+            <div className="partner-dashboard__unpaired">
+              <MascotDisplay state="neutral" size="md" />
+              <h2 className="partner-dashboard__unpaired-title">Connect with your partner</h2>
+              <p className="partner-dashboard__unpaired-desc">
+                You have not paired with anyone yet. Go to Settings and use the Couples section to connect.
+              </p>
+              <motion.button
+                className="partner-dashboard__settings-link"
+                onClick={() => { triggerHaptic(); setActiveTab('settings'); }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                Open Settings
+              </motion.button>
+            </div>
+          </Card>
+        </motion.div>
+      )}
+
+      {/* Partner info */}
+      <motion.div className="partner-dashboard__footer" variants={itemVariants}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+        Only data your partner chooses to share is visible here.
+      </motion.div>
+    </motion.div>
+  );
+}

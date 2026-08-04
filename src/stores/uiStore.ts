@@ -7,7 +7,7 @@ import { create } from 'zustand';
 
 interface UIState {
   // Navigation
-  activeTab: 'home' | 'calendar' | 'log' | 'insights' | 'settings' | 'today' | 'phase';
+  activeTab: 'home' | 'calendar' | 'log' | 'insights' | 'settings' | 'today' | 'phase' | 'partner-home';
   setActiveTab: (tab: UIState['activeTab']) => void;
 
   // Calendar

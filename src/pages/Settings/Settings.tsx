@@ -1,6 +1,7 @@
 /* ===========================
    Laali Settings Page
    Profile, privacy, data management
+   Staggered entrance animations & tactile press feedback
    =========================== */
 
 import { useState } from 'react';
@@ -15,6 +16,26 @@ import { useCycleStore } from '@/stores/cycleStore';
 import { ExportService } from '@/services/ExportService';
 import './Settings.css';
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.06,
+      delayChildren: 0.04,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 14 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 300, damping: 24 },
+  },
+};
+
 export function Settings() {
   const { settings, updateSettings, logs, cycles, deleteAllData } = useCycleStore();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -22,16 +43,25 @@ export function Settings() {
   const [showDoctorReport, setShowDoctorReport] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
+  const triggerHaptic = () => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(8);
+    }
+  };
+
   const handleExportJSON = () => {
+    triggerHaptic();
     ExportService.exportJSON(logs, cycles);
   };
 
   const handleExportCSV = () => {
+    triggerHaptic();
     ExportService.exportCSV(logs);
   };
 
   const handleDelete = () => {
     if (deleteConfirmText.toLowerCase() === 'delete') {
+      triggerHaptic();
       deleteAllData();
       setShowDeleteConfirm(false);
       setDeleteConfirmText('');
@@ -39,11 +69,16 @@ export function Settings() {
   };
 
   return (
-    <div className="settings-page">
-      <h1 className="settings-page__title">Settings</h1>
+    <motion.div
+      className="settings-page"
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+    >
+      <motion.h1 className="settings-page__title" variants={itemVariants}>Settings</motion.h1>
 
       {/* Profile */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+      <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Profile</h2>
           <div className="settings-page__field">
@@ -72,47 +107,49 @@ export function Settings() {
       </motion.div>
 
       {/* Cycle Settings */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+      <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Cycle Defaults</h2>
           <div className="settings-page__field">
             <label className="settings-page__label">Default period length</label>
             <div className="settings-page__stepper">
-              <button onClick={() => updateSettings({ periodLength: Math.max(1, settings.periodLength - 1) })}>−</button>
+              <motion.button whileTap={{ scale: 0.88 }} onClick={() => { triggerHaptic(); updateSettings({ periodLength: Math.max(1, settings.periodLength - 1) }); }}>−</motion.button>
               <span>{settings.periodLength} days</span>
-              <button onClick={() => updateSettings({ periodLength: Math.min(14, settings.periodLength + 1) })}>+</button>
+              <motion.button whileTap={{ scale: 0.88 }} onClick={() => { triggerHaptic(); updateSettings({ periodLength: Math.min(14, settings.periodLength + 1) }); }}>+</motion.button>
             </div>
           </div>
           <div className="settings-page__field">
             <label className="settings-page__label">Default cycle length</label>
             <div className="settings-page__stepper">
-              <button onClick={() => updateSettings({ cycleLength: Math.max(18, settings.cycleLength - 1) })}>−</button>
+              <motion.button whileTap={{ scale: 0.88 }} onClick={() => { triggerHaptic(); updateSettings({ cycleLength: Math.max(18, settings.cycleLength - 1) }); }}>−</motion.button>
               <span>{settings.cycleLength} days</span>
-              <button onClick={() => updateSettings({ cycleLength: Math.min(45, settings.cycleLength + 1) })}>+</button>
+              <motion.button whileTap={{ scale: 0.88 }} onClick={() => { triggerHaptic(); updateSettings({ cycleLength: Math.min(45, settings.cycleLength + 1) }); }}>+</motion.button>
             </div>
           </div>
           <div className="settings-page__field">
             <label className="settings-page__label">Temperature unit</label>
             <div className="settings-page__radio-group">
-              <button
+              <motion.button
+                whileTap={{ scale: 0.94 }}
                 className={`settings-page__radio ${settings.tempUnit === 'C' ? 'settings-page__radio--active' : ''}`}
-                onClick={() => updateSettings({ tempUnit: 'C' })}
+                onClick={() => { triggerHaptic(); updateSettings({ tempUnit: 'C' }); }}
               >
                 °C
-              </button>
-              <button
+              </motion.button>
+              <motion.button
+                whileTap={{ scale: 0.94 }}
                 className={`settings-page__radio ${settings.tempUnit === 'F' ? 'settings-page__radio--active' : ''}`}
-                onClick={() => updateSettings({ tempUnit: 'F' })}
+                onClick={() => { triggerHaptic(); updateSettings({ tempUnit: 'F' }); }}
               >
                 °F
-              </button>
+              </motion.button>
             </div>
           </div>
         </Card>
       </motion.div>
 
       {/* Preferences */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+      <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Preferences</h2>
           <Toggle
@@ -130,7 +167,7 @@ export function Settings() {
       </motion.div>
 
       {/* Data */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+      <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Your Data</h2>
           <p className="settings-page__data-info text-muted">
@@ -150,7 +187,7 @@ export function Settings() {
             <Button variant="secondary" size="sm" onClick={handleExportCSV}>
               Export CSV
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => setShowDoctorReport(true)}>
+            <Button variant="secondary" size="sm" onClick={() => { triggerHaptic(); setShowDoctorReport(true); }}>
               Doctor Report
             </Button>
           </div>
@@ -160,7 +197,7 @@ export function Settings() {
           <Button
             variant="danger"
             size="sm"
-            onClick={() => setShowDeleteConfirm(true)}
+            onClick={() => { triggerHaptic(); setShowDeleteConfirm(true); }}
           >
             Delete All Data
           </Button>
@@ -168,11 +205,12 @@ export function Settings() {
       </motion.div>
 
       {/* Privacy */}
-      <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+      <motion.div variants={itemVariants}>
         <Card variant="outlined" padding="md">
-          <button
+          <motion.button
             className="settings-page__privacy-btn"
-            onClick={() => setShowPrivacy(true)}
+            onClick={() => { triggerHaptic(); setShowPrivacy(true); }}
+            whileTap={{ scale: 0.98 }}
           >
             <span className="settings-page__privacy-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -189,17 +227,12 @@ export function Settings() {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 18l6-6-6-6" />
             </svg>
-          </button>
+          </motion.button>
         </Card>
       </motion.div>
 
       {/* About */}
-      <motion.div
-        className="settings-page__about"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.3 }}
-      >
+      <motion.div className="settings-page__about" variants={itemVariants}>
         <img src="/logo.png" alt="laali" className="settings-page__logo" />
         <MascotDisplay state="neutral" size="sm" />
         <p className="text-subtle">v0.1.0</p>
@@ -286,6 +319,6 @@ export function Settings() {
         isOpen={showDoctorReport}
         onClose={() => setShowDoctorReport(false)}
       />
-    </div>
+    </motion.div>
   );
 }

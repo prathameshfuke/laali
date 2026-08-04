@@ -1,20 +1,24 @@
 /* ===========================
    Laali Bottom Nav
-   5-tab navigation with custom SVG icons
+   Role-aware: Primary (5 tabs) vs Partner (2 tabs)
    =========================== */
 
 import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useUIStore } from '@/stores/uiStore';
+import { useCycleStore } from '@/stores/cycleStore';
 import './BottomNav.css';
 
-type TabId = 'home' | 'calendar' | 'log' | 'insights' | 'settings';
+type TabId = 'home' | 'calendar' | 'log' | 'insights' | 'settings' | 'partner-home';
 
 interface Tab {
   id: TabId;
   label: string;
   icon: ReactNode;
+  isFab?: boolean; // floating action button style
 }
+
+// ── Icon components ─────────────────────────────────────────────────────────
 
 const HomeIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -55,22 +59,40 @@ const SettingsIcon = () => (
   </svg>
 );
 
-const tabs: Tab[] = [
-  { id: 'home', label: 'Home', icon: <HomeIcon /> },
+const HeartIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+  </svg>
+);
+
+// ── Tab definitions ──────────────────────────────────────────────────────────
+
+const PRIMARY_TABS: Tab[] = [
+  { id: 'home',     label: 'Home',     icon: <HomeIcon /> },
   { id: 'calendar', label: 'Calendar', icon: <CalendarIcon /> },
-  { id: 'log', label: 'Log', icon: <PlusIcon /> },
+  { id: 'log',      label: 'Log',      icon: <PlusIcon />, isFab: true },
   { id: 'insights', label: 'Insights', icon: <ChartIcon /> },
   { id: 'settings', label: 'Settings', icon: <SettingsIcon /> },
 ];
 
+const PARTNER_TABS: Tab[] = [
+  { id: 'partner-home', label: 'Partner', icon: <HeartIcon /> },
+  { id: 'settings',     label: 'Settings', icon: <SettingsIcon /> },
+];
+
+// ── Component ────────────────────────────────────────────────────────────────
+
 export function BottomNav() {
   const { activeTab, setActiveTab } = useUIStore();
+  const role = useCycleStore((s) => s.settings.role);
+
+  const tabs = role === 'partner' ? PARTNER_TABS : PRIMARY_TABS;
 
   return (
     <nav className="bottom-nav" role="tablist" aria-label="Main navigation">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
-        const isLog = tab.id === 'log';
+        const isFab = tab.isFab;
 
         return (
           <button
@@ -78,10 +100,10 @@ export function BottomNav() {
             role="tab"
             aria-selected={isActive}
             aria-label={tab.label}
-            className={`bottom-nav__tab ${isActive ? 'bottom-nav__tab--active' : ''} ${isLog ? 'bottom-nav__tab--log' : ''}`}
+            className={`bottom-nav__tab ${isActive ? 'bottom-nav__tab--active' : ''} ${isFab ? 'bottom-nav__tab--log' : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
-            {isLog ? (
+            {isFab ? (
               <motion.div
                 className="bottom-nav__log-fab"
                 animate={{ scale: [1, 1.03, 1] }}
@@ -97,7 +119,7 @@ export function BottomNav() {
               </div>
             )}
 
-            {isActive && !isLog && (
+            {isActive && !isFab && (
               <motion.div
                 className="bottom-nav__indicator"
                 layoutId="nav-indicator"

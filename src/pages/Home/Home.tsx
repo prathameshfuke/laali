@@ -1,6 +1,7 @@
 /* ===========================
    Laali Home Page
    Main dashboard with cycle ring, day strip, phase badge
+   Staggered entrance animations & tactical button feedback
    =========================== */
 
 import { motion } from 'framer-motion';
@@ -13,6 +14,26 @@ import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
 import { formatDisplayDate, today } from '@/services/CycleEngine';
 import './Home.css';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 14 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 300, damping: 24 },
+  },
+};
 
 export function Home() {
   const { logs, phaseInfo, prediction, cycles, settings } = useCycleStore();
@@ -27,25 +48,33 @@ export function Home() {
   const cycleLength = prediction?.predictedCycleLength || settings.cycleLength || 28;
   const periodLength = prediction?.predictedPeriodLength || settings.periodLength || 5;
 
+  const triggerHaptic = () => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(8);
+    }
+  };
+
   const handleLogClick = () => {
+    triggerHaptic();
     setSelectedDate(todayStr);
     setActiveTab('log');
   };
 
   const handleDaySelect = (date: string) => {
+    triggerHaptic();
     setSelectedDate(date);
     setActiveTab('log');
   };
 
   return (
-    <div className="home">
+    <motion.div
+      className="home"
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+    >
       {/* Header */}
-      <motion.div
-        className="home__header"
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
+      <motion.div className="home__header" variants={itemVariants}>
         <div className="home__user-bar">
           <MascotDisplay state={phaseInfo.mascotState} size="sm" />
           <div className="home__user-info">
@@ -56,11 +85,7 @@ export function Home() {
       </motion.div>
 
       {/* Day Strip */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.15 }}
-      >
+      <motion.div variants={itemVariants}>
         <DayStrip
           logs={logs}
           onDaySelect={handleDaySelect}
@@ -68,17 +93,17 @@ export function Home() {
       </motion.div>
 
       {/* Phase Badge */}
-      <div className="home__phase">
+      <motion.div className="home__phase" variants={itemVariants}>
         <PhaseBadge
           phase={phaseInfo.phase}
           phaseName={phaseInfo.phaseName}
           description={phaseInfo.phaseDescription}
-          onInfoClick={() => setActiveTab('phase')}
+          onInfoClick={() => { triggerHaptic(); setActiveTab('phase'); }}
         />
-      </div>
+      </motion.div>
 
       {/* Cycle Ring */}
-      <div className="home__ring-section">
+      <motion.div className="home__ring-section" variants={itemVariants}>
         <CycleRing
           dayInCycle={phaseInfo.dayInCycle}
           cycleLength={cycleLength}
@@ -88,42 +113,37 @@ export function Home() {
           daysUntilNextPeriod={phaseInfo.daysUntilNextPeriod}
           onLogClick={handleLogClick}
         />
-      </div>
+      </motion.div>
 
-      {/* Today's summary */}
+      {/* Today's summary ritual card */}
       <motion.button
         className="home__today-card"
-        onClick={() => setActiveTab('today')}
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
+        onClick={() => { triggerHaptic(); setActiveTab('today'); }}
+        variants={itemVariants}
         whileTap={{ scale: 0.96, y: 2 }}
-        transition={{ type: 'spring', stiffness: 280, damping: 18 }}
       >
         <span className="home__today-kicker">Today, for you</span>
         <span className="home__today-copy">
-            {phaseInfo.phase === 'menstrual' ? 'A softer pace is still a full day.' :
-            phaseInfo.phase === 'luteal' ? 'Make room for one thing that feels easier.' :
-            'Your body has its own rhythm. Let it set the tone.'}
+          {phaseInfo.phase === 'menstrual' ? 'A softer pace is still a full day.' :
+          phaseInfo.phase === 'luteal' ? 'Make room for one thing that feels easier.' :
+          'Your body has its own rhythm. Let it set the tone.'}
         </span>
         <span className="home__today-link">Open today’s ritual</span>
       </motion.button>
 
-      <motion.div
-        className="home__summary"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.7 }}
-      >
+      {/* Today's log card */}
+      <motion.div className="home__summary" variants={itemVariants}>
         {todayLog ? (
           <Card variant="outlined" padding="md">
             <div className="home__summary-header">
               <h3>Today's Log</h3>
-              <button
+              <motion.button
                 className="home__summary-edit"
                 onClick={handleLogClick}
+                whileTap={{ scale: 0.92 }}
               >
                 Edit
-              </button>
+              </motion.button>
             </div>
             <div className="home__summary-tags">
               {todayLog.flow && (
@@ -151,13 +171,17 @@ export function Home() {
               <p className="home__empty-text">
                 {phaseInfo.phaseDescription}
               </p>
-              <button className="home__empty-cta" onClick={handleLogClick}>
+              <motion.button
+                className="home__empty-cta"
+                onClick={handleLogClick}
+                whileTap={{ scale: 0.95 }}
+              >
                 <span>Log how you're feeling</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 12h14" />
                   <path d="M12 5l7 7-7 7" />
                 </svg>
-              </button>
+              </motion.button>
             </div>
           </Card>
         )}
@@ -165,12 +189,7 @@ export function Home() {
 
       {/* Prediction confidence */}
       {prediction && cycles.length >= 2 && (
-        <motion.div
-          className="home__confidence"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.9 }}
-        >
+        <motion.div className="home__confidence" variants={itemVariants}>
           <Card variant="outlined" padding="sm">
             <div className="home__confidence-row">
               <span className="home__confidence-label">Prediction confidence</span>
@@ -179,7 +198,7 @@ export function Home() {
                   className="home__confidence-fill"
                   initial={{ width: 0 }}
                   animate={{ width: `${Math.round(prediction.confidence * 100)}%` }}
-                  transition={{ delay: 1.2, duration: 0.8, ease: 'easeOut' }}
+                  transition={{ delay: 0.5, duration: 0.8, ease: 'easeOut' }}
                 />
               </div>
               <span className="home__confidence-value">
@@ -189,8 +208,6 @@ export function Home() {
           </Card>
         </motion.div>
       )}
-
-
-    </div>
+    </motion.div>
   );
 }
