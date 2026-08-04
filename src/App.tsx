@@ -104,7 +104,7 @@ function LoadingSplash() {
     <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center', opacity: 0.7 }}>
         <img src="/logo.png" alt="Laali" style={{ height: 44, margin: '0 auto 12px', display: 'block' }} />
-        <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Signing in...</p>
+        <p style={{ fontSize: '0.8125rem', color: 'var(--color-ink-muted)' }}>Loading...</p>
       </div>
     </div>
   );
@@ -124,14 +124,6 @@ export default function App() {
   const [doctorReportOpen, setDoctorReportOpen] = useState(false);
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
   const [forceReady, setForceReady] = useState(false);
-
-  // Detect if the browser URL currently contains Clerk OAuth callback parameters
-  const isClerkCallback = typeof window !== 'undefined' && (
-    window.location.search.includes('__clerk') ||
-    window.location.search.includes('code=') ||
-    window.location.search.includes('state=') ||
-    window.location.hash.includes('__clerk')
-  );
 
   // Sync Clerk's isSignedIn state to Zustand store
   useEffect(() => {
@@ -160,18 +152,26 @@ export default function App() {
       // 1. Fetch user profile from Supabase
       SupabaseSyncService.fetchUserProfile(supabase, user.id).then((profile) => {
         if (profile) {
-          updateSettings(profile);
+          updateSettings({
+            ...profile,
+            onboardingComplete: Boolean(profile.onboardingComplete),
+          });
+        } else {
+          // Brand NEW user! Reset settings for fresh onboarding
+          updateSettings({
+            name: user.firstName || '',
+            onboardingComplete: false,
+            role: null,
+          });
         }
       });
 
       // 2. Fetch cycle logs from Supabase
       SupabaseSyncService.fetchCycleLogs(supabase, user.id).then((fetchedLogs) => {
-        if (fetchedLogs && Object.keys(fetchedLogs).length > 0) {
-          useCycleStore.setState((prev) => ({
-            logs: { ...prev.logs, ...fetchedLogs },
-          }));
-          recalculate();
-        }
+        useCycleStore.setState({
+          logs: fetchedLogs || {},
+        });
+        recalculate();
       });
     }
   }, [isSignedIn, user?.id, supabase, updateSettings, setAuthenticated, recalculate]);
@@ -224,11 +224,9 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
-  // ── Gate 1: Loading & OAuth Processing ──
+  // ── Gate 1: Loading ──
   const isReady = (isLoaded && _hydrated) || forceReady;
-  const isProcessingAuth = !isLoaded || (isClerkCallback && !isSignedIn);
-
-  if (!isReady || isProcessingAuth) {
+  if (!isReady) {
     return <LoadingSplash />;
   }
 

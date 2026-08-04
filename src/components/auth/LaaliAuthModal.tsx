@@ -1,7 +1,6 @@
 /* ===========================
    Laali Auth Modal
-   Clerk Auth Integration & Guest Entry
-   Clean authentication handling with zero background flashes
+   Custom Beautiful UI — Google, Apple, Email & Guest Mode
    =========================== */
 
 import { useState } from 'react';
@@ -80,7 +79,6 @@ export function LaaliAuthModal({
           setErrorMsg('Sign in incomplete. Please check your details.');
         }
       } else {
-        // Standalone offline guest fallback
         setAuthenticated(true);
         onClose();
       }
@@ -172,7 +170,6 @@ export function LaaliAuthModal({
         (signUp as any)?.authenticateWithRedirect;
 
       if (redirectFn) {
-        // Initiate OAuth redirect — do NOT set authenticated state prematurely!
         await redirectFn.call(signIn || clerk, {
           strategy,
           redirectUrl: window.location.origin,
