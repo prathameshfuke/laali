@@ -63,35 +63,14 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
       setFetchingProfile(false);
     }, 1500);
 
-    getPairingProfile(supabase, user.id)
-      .then(async (data) => {
-        let activeCode = data?.pairing_code;
-        const effectiveRole = data?.role || storeRole || 'primary';
-
-        if (effectiveRole === 'primary' && !activeCode) {
-          activeCode = fallbackCode;
-          try {
-            await supabase
-              .from('user_profiles')
-              .update({ pairing_code: fallbackCode, role: 'primary' })
-              .eq('user_id', user.id);
-          } catch {
-            // Ignore offline fallback warning
-          }
+    getPairingProfile(supabase, user.id, storeRole || 'primary')
+      .then((data) => {
+        if (data) {
+          setProfile(data);
         }
-
-        setProfile({
-          pairing_code: activeCode || fallbackCode,
-          role: effectiveRole as 'primary' | 'partner',
-          name: data?.name || user?.firstName || null,
-        });
       })
-      .catch(() => {
-        setProfile({
-          pairing_code: fallbackCode,
-          role: storeRole || 'primary',
-          name: user?.firstName || null,
-        });
+      .catch((err: Error) => {
+        setError(err.message);
       })
       .finally(() => {
         clearTimeout(safetyTimer);

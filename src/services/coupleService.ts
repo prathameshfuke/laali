@@ -6,34 +6,78 @@ export interface PairingProfile {
   name: string | null;
 }
 
-export async function getPairingProfile(supabase: SupabaseClient, userId: string): Promise<PairingProfile | null> {
+function generate6CharacterCode(): string {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let result = '';
+  for (let i = 0; i < 6; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+export async function getPairingProfile(
+  supabase: SupabaseClient,
+  userId: string,
+  defaultRole: 'primary' | 'partner' = 'primary'
+): Promise<PairingProfile | null> {
+  // 1. Fetch profile row from Supabase
   const { data, error } = await supabase
     .from('user_profiles')
     .select('pairing_code, role, name')
     .eq('user_id', userId)
     .maybeSingle();
-  if (error) throw error;
-  
-  if (data && data.role === 'primary' && !data.pairing_code) {
+
+  if (error) {
+    console.warn('Supabase getPairingProfile notice:', error.message);
+  }
+
+  let profile = data as PairingProfile | null;
+
+  // 2. If profile exists and is primary but lacks pairing_code, generate & persist it
+  if (profile && profile.role === 'primary' && !profile.pairing_code) {
     try {
       const newCode = await regeneratePairingCode(supabase);
-      return { ...data, pairing_code: newCode };
+      profile.pairing_code = newCode;
     } catch {
-      // Fallback: direct update if RPC fails
-      const fallbackCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const fallbackCode = generate6CharacterCode();
       await supabase
         .from('user_profiles')
-        .update({ pairing_code: fallbackCode, role: 'primary' })
-        .eq('user_id', userId);
-      return { ...data, pairing_code: fallbackCode };
+        .upsert({ user_id: userId, pairing_code: fallbackCode, role: 'primary' }, { onConflict: 'user_id' });
+      profile.pairing_code = fallbackCode;
     }
   }
 
-  return data as PairingProfile | null;
+  // 3. If profile does NOT exist in Supabase yet, upsert a real row right now!
+  if (!profile) {
+    const code = defaultRole === 'primary' ? generate6CharacterCode() : null;
+    const payload = {
+      user_id: userId,
+      role: defaultRole,
+      pairing_code: code,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error: upsertErr } = await supabase
+      .from('user_profiles')
+      .upsert(payload, { onConflict: 'user_id' });
+
+    if (upsertErr) {
+      console.warn('Error upserting missing user profile:', upsertErr.message);
+    }
+
+    profile = {
+      pairing_code: code,
+      role: defaultRole,
+      name: null,
+    };
+  }
+
+  return profile;
 }
 
 export async function pairWithCode(supabase: SupabaseClient, code: string) {
-  const { data, error } = await supabase.rpc('pair_with_code', { input_code: code.trim().toUpperCase() });
+  const normalizedCode = code.trim().toUpperCase();
+  const { data, error } = await supabase.rpc('pair_with_code', { input_code: normalizedCode });
   if (error) return { success: false, message: error.message };
   return { success: true, message: `Connected with ${data.paired_with_name}.`, partnerName: data.paired_with_name as string };
 }

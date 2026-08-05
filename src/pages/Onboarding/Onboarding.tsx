@@ -6,6 +6,9 @@
 
 import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useUser } from '@clerk/react';
+import { useSupabaseClient } from '@/hooks/useSupabaseClient';
+import { SupabaseSyncService } from '@/services/SupabaseSyncService';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Button } from '@/components/ui/Button';
 import { useCycleStore } from '@/stores/cycleStore';
@@ -60,6 +63,8 @@ function CopyIcon() {
 // ── Component ──────────────────────────────────────────────────────────────
 
 export function Onboarding() {
+  const { user } = useUser();
+  const { supabase } = useSupabaseClient();
   const [step, setStep] = useState(0);
   const [role, setRole] = useState<UserRole>(null);
 
@@ -107,14 +112,23 @@ export function Onboarding() {
   // ── Completion handlers ──
 
   const handleCompletePrimary = useCallback(() => {
-    updateSettings({
+    const newSettings = {
       name,
       mascotName: mascotName.trim() || 'Laali',
-      role: 'primary',
+      role: 'primary' as const,
       periodLength,
       cycleLength,
       onboardingComplete: true,
-    });
+    };
+
+    updateSettings(newSettings);
+
+    if (user?.id) {
+      SupabaseSyncService.syncUserProfile(supabase, user.id, {
+        ...useCycleStore.getState().settings,
+        ...newSettings,
+      });
+    }
 
     if (lastPeriodDate) {
       for (let i = 0; i < periodLength; i++) {
@@ -136,16 +150,25 @@ export function Onboarding() {
     }
 
     recalculate();
-  }, [name, mascotName, lastPeriodDate, periodLength, cycleLength, importDates, updateSettings, importHistory, logDay, recalculate]);
+  }, [name, mascotName, lastPeriodDate, periodLength, cycleLength, importDates, updateSettings, importHistory, logDay, recalculate, user?.id, supabase]);
 
   const handleCompletePartner = useCallback(() => {
-    updateSettings({
+    const newSettings = {
       name: partnerName.trim() || 'Partner',
       mascotName: 'Laali',
-      role: 'partner',
+      role: 'partner' as const,
       onboardingComplete: true,
-    });
-  }, [partnerName, updateSettings]);
+    };
+
+    updateSettings(newSettings);
+
+    if (user?.id) {
+      SupabaseSyncService.syncUserProfile(supabase, user.id, {
+        ...useCycleStore.getState().settings,
+        ...newSettings,
+      });
+    }
+  }, [partnerName, updateSettings, user?.id, supabase]);
 
   // ── Progress dots ──
   // Primary: steps 0, 1, 2, 3 (role, info, history)
