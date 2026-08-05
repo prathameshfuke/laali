@@ -157,17 +157,26 @@ export function LaaliAuthModal({
     triggerHaptic();
 
     try {
-      const redirectFn =
-        (signIn as any)?.authenticateWithRedirect ||
-        (clerkSignIn as any)?.authenticateWithRedirect ||
-        (clerk as any)?.authenticateWithRedirect ||
-        (clerk as any)?.client?.signIn?.authenticateWithRedirect;
+      const clerkAny = clerk as any;
+      const signInAny = signIn as any;
 
-      if (redirectFn) {
-        await redirectFn.call(signIn || clerk, {
+      if (clerkAny?.authenticateWithRedirect) {
+        await clerkAny.authenticateWithRedirect({
           strategy,
-          redirectUrl: `${window.location.origin}/sso-callback`,
-          redirectUrlComplete: window.location.origin,
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: '/',
+        });
+      } else if (signInAny?.authenticateWithRedirect) {
+        await signInAny.authenticateWithRedirect({
+          strategy,
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: '/',
+        });
+      } else if (clerkAny?.client?.signIn?.authenticateWithRedirect) {
+        await clerkAny.client.signIn.authenticateWithRedirect({
+          strategy,
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: '/',
         });
       } else {
         setErrorMsg('Google Sign-In is initializing. Please try again in a moment.');

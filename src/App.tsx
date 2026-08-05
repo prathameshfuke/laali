@@ -260,16 +260,15 @@ export default function App() {
     return <AuthenticateWithRedirectCallback />;
   }
 
-  // ── Gate 1: Loading (Wait for Clerk AND Supabase DB profile fetch) ──
-  const isReady = isLoaded && _hydrated && (!isSignedIn || !dbProfileLoading);
-  if (!isReady) {
+  // ── Gate 1: Loading (Wait for Clerk loading, store hydration & DB profile fetch) ──
+  const isClerkLoading = !isLoaded;
+  const isProfileLoading = Boolean(isSignedIn && dbProfileLoading);
+  if (isClerkLoading || !_hydrated || isProfileLoading) {
     return <LoadingSplash />;
   }
 
   // ── Gate 2: Signed out → Landing ──
-  const authenticated = Boolean(isSignedIn || settings.isAuthenticated);
-
-  if (!authenticated) {
+  if (!isSignedIn) {
     return (
       <div className="app-shell">
         <Landing
