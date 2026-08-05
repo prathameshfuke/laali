@@ -5,9 +5,10 @@
    Staggered entrance animations & tactile press feedback
    =========================== */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { useUser } from '@clerk/react';
+import { useSupabaseClient } from '@/hooks/useSupabaseClient';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Card } from '@/components/ui/Card';
 import { useCycleStore } from '@/stores/cycleStore';
@@ -87,12 +88,37 @@ const itemVariants: Variants = {
 
 export function PartnerDashboard() {
   const { user } = useUser();
+  const { supabase } = useSupabaseClient();
   const { settings } = useCycleStore();
   const setActiveTab = useUIStore((s) => s.setActiveTab);
 
-  const partnerName = localStorage.getItem('laali_paired_partner_name');
-  const partnerCode = localStorage.getItem('laali_partner_code');
-  const isPaired = Boolean(partnerName && partnerCode);
+  const [partnerName, setPartnerName] = useState(() => localStorage.getItem('laali_paired_partner_name') || '');
+  const [isPaired, setIsPaired] = useState(() => Boolean(localStorage.getItem('laali_paired_partner_name')));
+
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase
+      .from('couple_pairings')
+      .select('pair_code, status, user_id, partner_id')
+      .or(`partner_id.eq.${user.id},user_id.eq.${user.id}`)
+      .maybeSingle()
+      .then(async ({ data }) => {
+        if (data && data.status === 'paired') {
+          const primaryUserId = data.user_id;
+          const { data: prof } = await supabase
+            .from('user_profiles')
+            .select('name')
+            .eq('user_id', primaryUserId)
+            .maybeSingle();
+
+          const name = prof?.name || 'Partner';
+          localStorage.setItem('laali_paired_partner_name', name);
+          localStorage.setItem('laali_partner_code', data.pair_code);
+          setPartnerName(name);
+          setIsPaired(true);
+        }
+      });
+  }, [user?.id, supabase]);
 
   const [sharedPhase] = useState<string | null>(null);
   const [careTip] = useState(() => getTip(sharedPhase || 'luteal'));

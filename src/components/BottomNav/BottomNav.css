@@ -1,13 +1,11 @@
 /* Bottom Nav Styles */
 
 .bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  flex-shrink: 0;
   width: 100%;
   max-width: var(--max-width-app);
-  height: calc(58px + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+  min-height: calc(58px + env(safe-area-inset-bottom, 0px));
   display: grid;
   grid-template-columns: repeat(var(--nav-tabs, 5), 1fr);
   background: var(--color-bg-elevated);

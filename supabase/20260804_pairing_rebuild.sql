@@ -123,8 +123,8 @@ $$;
 
 revoke all on function public.pair_with_code(text) from public;
 revoke all on function public.regenerate_pairing_code() from public;
-grant execute on function public.pair_with_code(text) to authenticated;
-grant execute on function public.regenerate_pairing_code() to authenticated;
+grant execute on function public.pair_with_code(text) to public, anon, authenticated;
+grant execute on function public.regenerate_pairing_code() to public, anon, authenticated;
 
 -- Do not let clients manufacture pairing links directly after this migration.
 drop policy if exists "Users can insert own pairing" on public.couple_pairings;
@@ -134,4 +134,4 @@ create policy "Users can view their own pairing"
   on public.couple_pairings for select
   using (user_id = (auth.jwt() ->> 'sub') or partner_id = (auth.jwt() ->> 'sub'));
 
-revoke insert, update, delete on public.couple_pairings from authenticated;
+revoke insert, update, delete on public.couple_pairings from authenticated, anon, public;
