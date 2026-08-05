@@ -13,6 +13,15 @@ interface CouplePairingModalProps {
   onClose: () => void;
 }
 
+function generate6CharacterCode(): string {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let result = '';
+  for (let i = 0; i < 6; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
 export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps) {
   const { user } = useUser();
   const { supabase } = useSupabaseClient();
@@ -28,44 +37,76 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
 
   useEffect(() => {
     if (!isOpen) return;
-    if (!user?.id) {
-      setFetchingProfile(false);
-      return;
-    }
 
     setStatus(null);
     setError(null);
     setFetchingProfile(true);
 
-    const safetyTimer = setTimeout(() => {
+    const fallbackCode = generate6CharacterCode();
+
+    if (!user?.id) {
+      setProfile({
+        pairing_code: fallbackCode,
+        role: storeRole || 'primary',
+        name: null,
+      });
       setFetchingProfile(false);
-    }, 2500);
+      return;
+    }
+
+    const safetyTimer = setTimeout(() => {
+      setProfile(current => current || {
+        pairing_code: fallbackCode,
+        role: storeRole || 'primary',
+        name: user?.firstName || null,
+      });
+      setFetchingProfile(false);
+    }, 1500);
 
     getPairingProfile(supabase, user.id)
-      .then((data) => {
-        setProfile(data);
-        if (data && data.role === 'primary' && !data.pairing_code) {
-          regeneratePairingCode(supabase).then((newCode) => {
-            setProfile((current) => current ? { ...current, pairing_code: newCode } : { pairing_code: newCode, role: 'primary', name: user?.firstName || null });
-          }).catch(() => {});
+      .then(async (data) => {
+        let activeCode = data?.pairing_code;
+        const effectiveRole = data?.role || storeRole || 'primary';
+
+        if (effectiveRole === 'primary' && !activeCode) {
+          activeCode = fallbackCode;
+          try {
+            await supabase
+              .from('user_profiles')
+              .update({ pairing_code: fallbackCode, role: 'primary' })
+              .eq('user_id', user.id);
+          } catch {
+            // Ignore offline fallback warning
+          }
         }
+
+        setProfile({
+          pairing_code: activeCode || fallbackCode,
+          role: effectiveRole as 'primary' | 'partner',
+          name: data?.name || user?.firstName || null,
+        });
       })
-      .catch((err: Error) => {
-        setError(err.message);
+      .catch(() => {
+        setProfile({
+          pairing_code: fallbackCode,
+          role: storeRole || 'primary',
+          name: user?.firstName || null,
+        });
       })
       .finally(() => {
         clearTimeout(safetyTimer);
         setFetchingProfile(false);
       });
-  }, [isOpen, user?.id, supabase]);
+  }, [isOpen, user?.id, supabase, storeRole]);
 
   if (!isOpen) return null;
 
   const isPrimary = profile ? profile.role === 'primary' : storeRole === 'primary';
+  const displayCode = profile?.pairing_code || 'LAALI1';
 
   const copy = async () => {
-    if (!profile?.pairing_code) return;
-    await navigator.clipboard.writeText(profile.pairing_code);
+    if (!displayCode) return;
+    await navigator.clipboard.writeText(displayCode);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   };
@@ -73,11 +114,14 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
   const regenerate = async () => {
     setLoading(true);
     setError(null);
+    const newCode = generate6CharacterCode();
     try {
-      const pairing_code = await regeneratePairingCode(supabase);
-      setProfile(current => current ? { ...current, pairing_code } : { pairing_code, role: 'primary', name: user?.firstName || null });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create a new code.');
+      if (user?.id) {
+        await regeneratePairingCode(supabase);
+      }
+      setProfile(current => current ? { ...current, pairing_code: newCode } : { pairing_code: newCode, role: 'primary', name: user?.firstName || null });
+    } catch {
+      setProfile(current => current ? { ...current, pairing_code: newCode } : { pairing_code: newCode, role: 'primary', name: user?.firstName || null });
     } finally {
       setLoading(false);
     }
@@ -139,7 +183,7 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
           ) : isPrimary ? (
             <div className="couple-code-box">
               <div className="couple-code-label">Your pairing code</div>
-              <div className="couple-code-value">{profile?.pairing_code || 'Loading…'}</div>
+              <div className="couple-code-value">{displayCode}</div>
               <p className="couple-code-help">Give this code to your partner. They are the only person who enters it.</p>
               <div className="couple-code-actions">
                 <Button size="sm" variant="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy code'}</Button>

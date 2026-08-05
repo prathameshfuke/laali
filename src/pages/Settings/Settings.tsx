@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
+import { CouplePairingModal } from '@/components/CouplePairing/CouplePairingModal';
 import { useClerk } from '@clerk/react';
 import { useCycleStore } from '@/stores/cycleStore';
 import { ExportService } from '@/services/ExportService';
@@ -43,6 +44,7 @@ export function Settings() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showDoctorReport, setShowDoctorReport] = useState(false);
+  const [showCouplePairing, setShowCouplePairing] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   const triggerHaptic = () => {
@@ -110,6 +112,26 @@ export function Settings() {
               className="settings-page__input"
             />
           </div>
+        </Card>
+      </motion.div>
+
+      {/* Couples Mode */}
+      <motion.div variants={itemVariants}>
+        <Card variant="elevated" padding="md">
+          <h2 className="settings-page__section-title">Couples Mode</h2>
+          <p className="text-muted" style={{ fontSize: 'var(--font-size-small)', marginBottom: 'var(--space-3)' }}>
+            {settings.role === 'partner'
+              ? 'Connect with your partner using their pairing code.'
+              : 'Share your cycle updates and phase info with your partner.'}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            fullWidth
+            onClick={() => { triggerHaptic(); setShowCouplePairing(true); }}
+          >
+            {settings.role === 'partner' ? 'Enter Pairing Code' : 'View My Pairing Code'}
+          </Button>
         </Card>
       </motion.div>
 
@@ -324,6 +346,10 @@ export function Settings() {
       <DoctorReportModal
         isOpen={showDoctorReport}
         onClose={() => setShowDoctorReport(false)}
+      />
+      <CouplePairingModal
+        isOpen={showCouplePairing}
+        onClose={() => setShowCouplePairing(false)}
       />
     </motion.div>
   );
