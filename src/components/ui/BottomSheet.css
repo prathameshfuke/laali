@@ -19,7 +19,7 @@
   max-height: min(80dvh, calc(100dvh - 32px));
   background: var(--color-bg-elevated);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  z-index: var(--z-modal);
+  z-index: calc(var(--z-overlay) + 10);
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-xl);

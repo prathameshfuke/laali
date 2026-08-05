@@ -201,6 +201,61 @@ export const SupabaseSyncService = {
   },
 
   /**
+   * Sync imported cycle history to Supabase
+   */
+  async syncImportedCycles(
+    supabase: SupabaseClient,
+    userId: string,
+    importedCycles: any[]
+  ): Promise<boolean> {
+    try {
+      if (!importedCycles || importedCycles.length === 0) return true;
+      const rows = importedCycles.map((c) => ({
+        user_id: userId,
+        start_date: c.startDate,
+        period_length: c.periodLength,
+        cycle_length: c.cycleLength || 28,
+      }));
+
+      const { error } = await supabase
+        .from('imported_cycles')
+        .upsert(rows, { onConflict: 'user_id,start_date' });
+
+      if (error) console.warn('Supabase imported cycles notice:', error.message);
+      return !error;
+    } catch (err) {
+      console.error('Error syncing imported cycles to Supabase:', err);
+      return false;
+    }
+  },
+
+  /**
+   * Fetch imported cycle history from Supabase
+   */
+  async fetchImportedCycles(
+    supabase: SupabaseClient,
+    userId: string
+  ): Promise<any[]> {
+    try {
+      const { data, error } = await supabase
+        .from('imported_cycles')
+        .select('*')
+        .eq('user_id', userId);
+
+      if (error || !data) return [];
+      return data.map((row) => ({
+        startDate: row.start_date,
+        endDate: row.start_date,
+        periodLength: row.period_length,
+        cycleLength: row.cycle_length,
+      }));
+    } catch (err) {
+      console.error('Error fetching imported cycles:', err);
+      return [];
+    }
+  },
+
+  /**
    * Delete all user data in Supabase (nuclear reset)
    */
   async deleteAllUserData(

@@ -53,8 +53,6 @@ body {
   margin: 0 auto;
   height: 100dvh;
   height: 100vh;
-  display: flex;
-  flex-direction: column;
   position: relative;
   overflow: hidden;
   background-color: var(--color-bg);
@@ -64,7 +62,8 @@ body {
 }
 
 .page-content {
-  flex: 1;
+  height: 100%;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;

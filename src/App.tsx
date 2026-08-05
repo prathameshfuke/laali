@@ -165,18 +165,25 @@ export default function App() {
       // 1. Fetch user profile from Supabase
       SupabaseSyncService.fetchUserProfile(supabase, user.id)
         .then((profile) => {
-          if (profile) {
+          if (profile && profile.onboardingComplete) {
             updateSettings({
               ...profile,
-              onboardingComplete: Boolean(profile.onboardingComplete),
+              onboardingComplete: true,
             });
           } else {
-            // Brand NEW user! Reset settings for fresh onboarding
-            updateSettings({
-              name: user.firstName || '',
-              onboardingComplete: false,
-              role: null,
-            });
+            // Check if local store already completed onboarding
+            const isLocalComplete = useCycleStore.getState().settings.onboardingComplete;
+            if (isLocalComplete) {
+              // Immediately sync existing profile up to Supabase
+              SupabaseSyncService.syncUserProfile(supabase, user.id, useCycleStore.getState().settings);
+            } else {
+              // Brand NEW user: start fresh onboarding
+              updateSettings({
+                name: user.firstName || '',
+                onboardingComplete: false,
+                role: null,
+              });
+            }
           }
         })
         .finally(() => {
@@ -184,10 +191,14 @@ export default function App() {
           setDbProfileLoading(false);
         });
 
-      // 2. Fetch cycle logs from Supabase
-      SupabaseSyncService.fetchCycleLogs(supabase, user.id).then((fetchedLogs) => {
+      // 2. Fetch cycle logs & imported cycles from Supabase
+      Promise.all([
+        SupabaseSyncService.fetchCycleLogs(supabase, user.id),
+        SupabaseSyncService.fetchImportedCycles(supabase, user.id),
+      ]).then(([fetchedLogs, fetchedImported]) => {
         useCycleStore.setState({
           logs: fetchedLogs || {},
+          importedCycles: fetchedImported || [],
         });
         recalculate();
       });

@@ -53,28 +53,27 @@ export function LaaliAuthModal({
       setErrorMsg('Please enter both email and password.');
       return;
     }
+    if (!signIn?.create) {
+      setErrorMsg('Authentication service is loading. Please try again in a moment.');
+      return;
+    }
     setErrorMsg(null);
     setLoading(true);
     triggerHaptic();
 
     try {
-      if (signIn?.create) {
-        const result = await signIn.create({ identifier: email, password });
+      const result = await signIn.create({ identifier: email, password });
 
-        if (result?.status === 'complete') {
-          const activeFn = clerkSignIn?.setActive || clerk?.setActive;
-          if (activeFn) {
-            await activeFn({ session: result.createdSessionId });
-          }
-          setAuthenticated(true);
-          onClose();
-          return;
-        } else {
-          setErrorMsg('Sign in incomplete. Please check your details.');
+      if (result?.status === 'complete') {
+        const activeFn = clerkSignIn?.setActive || clerk?.setActive;
+        if (activeFn) {
+          await activeFn({ session: result.createdSessionId });
         }
-      } else {
         setAuthenticated(true);
         onClose();
+        return;
+      } else {
+        setErrorMsg('Sign in incomplete. Please check your details.');
       }
     } catch (err: any) {
       const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Failed to sign in.';
@@ -90,23 +89,22 @@ export function LaaliAuthModal({
       setErrorMsg('Please provide an email and password.');
       return;
     }
+    if (!signUp?.create) {
+      setErrorMsg('Authentication service is loading. Please try again in a moment.');
+      return;
+    }
     setErrorMsg(null);
     setLoading(true);
     triggerHaptic();
 
     try {
-      if (signUp?.create) {
-        await signUp.create({ emailAddress: email, password });
+      await signUp.create({ emailAddress: email, password });
 
-        if (signUp.prepareEmailAddressVerification) {
-          await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
-          setPendingVerification(true);
-          setInfoMsg('Verification code sent to your email.');
-          return;
-        }
-      } else {
-        setAuthenticated(true);
-        onClose();
+      if (signUp.prepareEmailAddressVerification) {
+        await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+        setPendingVerification(true);
+        setInfoMsg('Verification code sent to your email.');
+        return;
       }
     } catch (err: any) {
       const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Failed to create account.';
@@ -155,30 +153,27 @@ export function LaaliAuthModal({
 
   const handleSocialSignIn = async (strategy: 'oauth_google' | 'oauth_apple') => {
     setErrorMsg(null);
+    setLoading(true);
     triggerHaptic();
     try {
-      // Mark authenticated locally before triggering OAuth redirect so redirect returns cleanly into App
-      setAuthenticated(true);
-
-      const redirectFn =
-        (signIn as any)?.authenticateWithRedirect ||
-        (clerk as any)?.authenticateWithRedirect ||
-        (clerk as any)?.client?.signIn?.authenticateWithRedirect ||
-        (signUp as any)?.authenticateWithRedirect;
-
-      if (redirectFn) {
-        await redirectFn.call(signIn || clerk, {
+      if (signIn?.authenticateWithRedirect) {
+        await signIn.authenticateWithRedirect({
           strategy,
-          redirectUrl: window.location.origin,
+          redirectUrl: `${window.location.origin}/sso-callback`,
           redirectUrlComplete: window.location.origin,
         });
-      } else {
-        onClose();
+      } else if (signUp?.authenticateWithRedirect) {
+        await signUp.authenticateWithRedirect({
+          strategy,
+          redirectUrl: `${window.location.origin}/sso-callback`,
+          redirectUrlComplete: window.location.origin,
+        });
       }
     } catch (err: any) {
       console.error('Social sign in error:', err);
-      // Fallback: stay authenticated locally
-      onClose();
+      setErrorMsg(err?.message || 'Social sign-in failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 

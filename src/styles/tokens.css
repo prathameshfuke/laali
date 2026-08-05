@@ -103,9 +103,9 @@
   --z-elevated:  10;
   --z-sticky:    100;
   --z-nav:       200;
-  --z-modal:     300;
-  --z-toast:     400;
   --z-overlay:   500;
+  --z-modal:     600;
+  --z-toast:     700;
 
   /* ── Layout ── */
   --max-width-app:  430px;

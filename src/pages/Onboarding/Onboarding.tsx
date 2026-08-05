@@ -147,6 +147,9 @@ export function Onboarding() {
         periodLength,
       }));
       importHistory(cycles);
+      if (user?.id) {
+        SupabaseSyncService.syncImportedCycles(supabase, user.id, cycles);
+      }
     }
 
     recalculate();
