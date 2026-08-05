@@ -145,6 +145,10 @@ export default function App() {
     if (useCycleStore.persist?.hasHydrated?.()) {
       useCycleStore.setState({ _hydrated: true });
     }
+    const timer = setTimeout(() => {
+      useCycleStore.setState({ _hydrated: true });
+    }, 200);
+    return () => clearTimeout(timer);
   }, []);
 
   // Supabase Cloud Fetch on User Sign-in
@@ -152,6 +156,11 @@ export default function App() {
     if (isSignedIn && user?.id) {
       setAuthenticated(true);
       setDbProfileLoading(true);
+
+      // Safety timeout to prevent getting stuck on LoadingSplash
+      const safetyTimer = setTimeout(() => {
+        setDbProfileLoading(false);
+      }, 2500);
 
       // 1. Fetch user profile from Supabase
       SupabaseSyncService.fetchUserProfile(supabase, user.id)
@@ -171,6 +180,7 @@ export default function App() {
           }
         })
         .finally(() => {
+          clearTimeout(safetyTimer);
           setDbProfileLoading(false);
         });
 
