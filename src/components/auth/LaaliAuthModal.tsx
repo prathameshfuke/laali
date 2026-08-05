@@ -155,19 +155,22 @@ export function LaaliAuthModal({
     setErrorMsg(null);
     setLoading(true);
     triggerHaptic();
+
     try {
-      if (signIn?.authenticateWithRedirect) {
-        await signIn.authenticateWithRedirect({
+      const redirectFn =
+        (signIn as any)?.authenticateWithRedirect ||
+        (clerkSignIn as any)?.authenticateWithRedirect ||
+        (clerk as any)?.authenticateWithRedirect ||
+        (clerk as any)?.client?.signIn?.authenticateWithRedirect;
+
+      if (redirectFn) {
+        await redirectFn.call(signIn || clerk, {
           strategy,
           redirectUrl: `${window.location.origin}/sso-callback`,
           redirectUrlComplete: window.location.origin,
         });
-      } else if (signUp?.authenticateWithRedirect) {
-        await signUp.authenticateWithRedirect({
-          strategy,
-          redirectUrl: `${window.location.origin}/sso-callback`,
-          redirectUrlComplete: window.location.origin,
-        });
+      } else {
+        setErrorMsg('Google Sign-In is initializing. Please try again in a moment.');
       }
     } catch (err: any) {
       console.error('Social sign in error:', err);
