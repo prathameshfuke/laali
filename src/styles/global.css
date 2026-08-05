@@ -51,18 +51,23 @@ body {
 .app-shell {
   max-width: var(--max-width-app);
   margin: 0 auto;
+  /* svh = small viewport height: always excludes browser chrome (Safari toolbar) */
+  height: 100svh;
   height: 100dvh;
-  height: 100vh;
-  position: relative;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   background-color: var(--color-bg);
   padding-top: env(safe-area-inset-top, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: 0;
 }
 
 .page-content {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  /* bottom padding = nav height + safe area so last content isn't hidden */
   padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overflow-x: hidden;

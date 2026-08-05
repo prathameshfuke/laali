@@ -92,8 +92,8 @@ export function PartnerDashboard() {
   const { settings } = useCycleStore();
   const setActiveTab = useUIStore((s) => s.setActiveTab);
 
-  const [partnerName, setPartnerName] = useState(() => localStorage.getItem('laali_paired_partner_name') || '');
-  const [isPaired, setIsPaired] = useState(() => Boolean(localStorage.getItem('laali_paired_partner_name')));
+  const [partnerName, setPartnerName] = useState('');
+  const [isPaired, setIsPaired] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -111,11 +111,11 @@ export function PartnerDashboard() {
             .eq('user_id', primaryUserId)
             .maybeSingle();
 
-          const name = prof?.name || 'Partner';
-          localStorage.setItem('laali_paired_partner_name', name);
-          localStorage.setItem('laali_partner_code', data.pair_code);
+          const name = prof?.name || '';
           setPartnerName(name);
           setIsPaired(true);
+        } else {
+          setIsPaired(false);
         }
       });
   }, [user?.id, supabase]);

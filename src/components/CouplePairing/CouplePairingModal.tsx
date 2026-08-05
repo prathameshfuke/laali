@@ -13,14 +13,6 @@ interface CouplePairingModalProps {
   onClose: () => void;
 }
 
-function generate6CharacterCode(): string {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  let result = '';
-  for (let i = 0; i < 6; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
 
 export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps) {
   const { user } = useUser();
@@ -40,40 +32,20 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
 
     setStatus(null);
     setError(null);
+
+    if (!user?.id) return; // wait until Clerk user is ready
+
     setFetchingProfile(true);
-
-    const fallbackCode = generate6CharacterCode();
-
-    if (!user?.id) {
-      setProfile({
-        pairing_code: fallbackCode,
-        role: storeRole || 'primary',
-        name: null,
-      });
-      setFetchingProfile(false);
-      return;
-    }
-
-    const safetyTimer = setTimeout(() => {
-      setProfile(current => current || {
-        pairing_code: fallbackCode,
-        role: storeRole || 'primary',
-        name: user?.firstName || null,
-      });
-      setFetchingProfile(false);
-    }, 1500);
 
     getPairingProfile(supabase, user.id, storeRole || 'primary')
       .then((data) => {
-        if (data) {
-          setProfile(data);
-        }
+        if (data) setProfile(data);
+        else setError('Could not load pairing profile. Please try again.');
       })
       .catch((err: Error) => {
         setError(err.message);
       })
       .finally(() => {
-        clearTimeout(safetyTimer);
         setFetchingProfile(false);
       });
   }, [isOpen, user?.id, supabase, storeRole]);
@@ -81,7 +53,8 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
   if (!isOpen) return null;
 
   const isPrimary = profile ? profile.role === 'primary' : storeRole === 'primary';
-  const displayCode = profile?.pairing_code || 'LAALI1';
+  // Only show the code if it actually came from Supabase
+  const displayCode = profile?.pairing_code ?? null;
 
   const copy = async () => {
     if (!displayCode) return;
@@ -93,14 +66,11 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
   const regenerate = async () => {
     setLoading(true);
     setError(null);
-    const newCode = generate6CharacterCode();
     try {
-      if (user?.id) {
-        await regeneratePairingCode(supabase);
-      }
-      setProfile(current => current ? { ...current, pairing_code: newCode } : { pairing_code: newCode, role: 'primary', name: user?.firstName || null });
-    } catch {
-      setProfile(current => current ? { ...current, pairing_code: newCode } : { pairing_code: newCode, role: 'primary', name: user?.firstName || null });
+      const newCode = await regeneratePairingCode(supabase);
+      setProfile(current => current ? { ...current, pairing_code: newCode } : null);
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate a new code. Please try again.');
     } finally {
       setLoading(false);
     }

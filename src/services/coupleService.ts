@@ -7,21 +7,19 @@ export interface PairingProfile {
   name: string | null;
 }
 
-function generate6CharacterCode(): string {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  let result = '';
-  for (let i = 0; i < 6; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
-
+/**
+ * Fetches the authenticated user's pairing profile from Supabase.
+ *
+ * All pairing codes are generated exclusively by the Supabase database
+ * (via the `set_pairing_code` trigger or `regenerate_pairing_code` RPC).
+ * No client-side code generation is performed — ever.
+ */
 export async function getPairingProfile(
   supabase: SupabaseClient,
   userId: string,
   defaultRole: 'primary' | 'partner' = 'primary'
 ): Promise<PairingProfile | null> {
-  // 1. Fetch profile row from Supabase
+  // 1. Fetch existing profile from Supabase
   const { data, error } = await supabase
     .from('user_profiles')
     .select('pairing_code, role, name')
@@ -29,48 +27,33 @@ export async function getPairingProfile(
     .maybeSingle();
 
   if (error) {
-    console.warn('Supabase getPairingProfile notice:', error.message);
+    throw new Error(`Failed to load pairing profile: ${error.message}`);
   }
 
   let profile = data as PairingProfile | null;
 
-  // 2. If profile exists and is primary but lacks pairing_code, generate & persist it
+  // 2. Profile exists but primary user has no code yet — ask DB to generate one
   if (profile && profile.role === 'primary' && !profile.pairing_code) {
-    try {
-      const newCode = await regeneratePairingCode(supabase);
-      profile.pairing_code = newCode;
-    } catch {
-      const fallbackCode = generate6CharacterCode();
-      await supabase
-        .from('user_profiles')
-        .upsert({ user_id: userId, pairing_code: fallbackCode, role: 'primary' }, { onConflict: 'user_id' });
-      profile.pairing_code = fallbackCode;
-    }
+    const newCode = await regeneratePairingCode(supabase);
+    profile = { ...profile, pairing_code: newCode };
   }
 
-  // 3. If profile does NOT exist in Supabase yet, upsert a real row right now!
+  // 3. No profile row at all — upsert one and let the DB trigger assign the code
   if (!profile) {
-    const code = defaultRole === 'primary' ? generate6CharacterCode() : null;
-    const payload = {
-      user_id: userId,
-      role: defaultRole,
-      pairing_code: code,
-      updated_at: new Date().toISOString(),
-    };
-
-    const { error: upsertErr } = await supabase
+    const { data: upserted, error: upsertErr } = await supabase
       .from('user_profiles')
-      .upsert(payload, { onConflict: 'user_id' });
+      .upsert(
+        { user_id: userId, role: defaultRole, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' }
+      )
+      .select('pairing_code, role, name')
+      .maybeSingle();
 
     if (upsertErr) {
-      console.warn('Error upserting missing user profile:', upsertErr.message);
+      throw new Error(`Failed to create pairing profile: ${upsertErr.message}`);
     }
 
-    profile = {
-      pairing_code: code,
-      role: defaultRole,
-      name: null,
-    };
+    profile = upserted as PairingProfile | null;
   }
 
   return profile;
@@ -83,13 +66,17 @@ export async function pairWithCode(supabase: SupabaseClient, code: string, userI
     caller_user_id: userId || null,
   });
   if (error) return { success: false, message: error.message };
-  
+
   useCycleStore.getState().updateSettings({ role: 'partner' });
-  return { success: true, message: `Connected with ${data.paired_with_name}.`, partnerName: data.paired_with_name as string };
+  return {
+    success: true,
+    message: `Connected with ${data.paired_with_name}.`,
+    partnerName: data.paired_with_name as string,
+  };
 }
 
 export async function regeneratePairingCode(supabase: SupabaseClient): Promise<string> {
   const { data, error } = await supabase.rpc('regenerate_pairing_code');
-  if (error) throw error;
+  if (error) throw new Error(`Failed to regenerate pairing code: ${error.message}`);
   return data as string;
 }

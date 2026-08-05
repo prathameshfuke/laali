@@ -42,7 +42,7 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
     setIsOpen(false);
   };
 
-  const authenticated = isSignedIn || settings.isAuthenticated;
+  const authenticated = Boolean(isSignedIn);
 
   if (!authenticated) {
     return (

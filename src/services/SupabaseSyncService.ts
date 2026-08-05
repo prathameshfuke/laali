@@ -99,12 +99,12 @@ export const SupabaseSyncService = {
       if (error || !data) return null;
 
       return {
-        name: data.name || '',
-        mascotName: data.mascot_name || 'Laali',
-        role: data.role || null,
-        periodLength: data.period_length || 5,
-        cycleLength: data.cycle_length || 28,
-        tempUnit: data.temp_unit === 'F' ? 'F' : 'C',
+        name: data.name ?? '',
+        mascotName: data.mascot_name ?? 'Laali',
+        role: (data.role as 'primary' | 'partner' | null) ?? null,
+        periodLength: data.period_length ?? undefined,
+        cycleLength: data.cycle_length ?? undefined,
+        tempUnit: data.temp_unit === 'F' ? 'F' as const : 'C' as const,
         advancedTracking: Boolean(data.advanced_tracking),
         reduceMotion: Boolean(data.reduce_motion),
         onboardingComplete: Boolean(data.onboarding_complete),
