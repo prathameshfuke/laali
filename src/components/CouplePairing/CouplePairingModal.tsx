@@ -22,24 +22,39 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
   const [code, setCode] = useState('');
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [fetchingProfile, setFetchingProfile] = useState(true);
+  const [fetchingProfile, setFetchingProfile] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || !user?.id) return;
+    if (!isOpen) return;
+    if (!user?.id) {
+      setFetchingProfile(false);
+      return;
+    }
+
     setStatus(null);
     setError(null);
     setFetchingProfile(true);
 
+    const safetyTimer = setTimeout(() => {
+      setFetchingProfile(false);
+    }, 2500);
+
     getPairingProfile(supabase, user.id)
       .then((data) => {
         setProfile(data);
+        if (data && data.role === 'primary' && !data.pairing_code) {
+          regeneratePairingCode(supabase).then((newCode) => {
+            setProfile((current) => current ? { ...current, pairing_code: newCode } : { pairing_code: newCode, role: 'primary', name: user?.firstName || null });
+          }).catch(() => {});
+        }
       })
       .catch((err: Error) => {
         setError(err.message);
       })
       .finally(() => {
+        clearTimeout(safetyTimer);
         setFetchingProfile(false);
       });
   }, [isOpen, user?.id, supabase]);

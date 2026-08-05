@@ -62,7 +62,8 @@ body {
 }
 
 .page-content {
-  height: calc(100% - var(--nav-height) - env(safe-area-inset-bottom, 0px));
+  height: 100%;
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 20px);
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;

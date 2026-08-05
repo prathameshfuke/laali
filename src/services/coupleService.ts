@@ -19,7 +19,13 @@ export async function getPairingProfile(supabase: SupabaseClient, userId: string
       const newCode = await regeneratePairingCode(supabase);
       return { ...data, pairing_code: newCode };
     } catch {
-      // Fallback if rpc fails
+      // Fallback: direct update if RPC fails
+      const fallbackCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      await supabase
+        .from('user_profiles')
+        .update({ pairing_code: fallbackCode, role: 'primary' })
+        .eq('user_id', userId);
+      return { ...data, pairing_code: fallbackCode };
     }
   }
 
