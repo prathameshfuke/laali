@@ -125,11 +125,10 @@ export default function App() {
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
   const [dbProfileLoading, setDbProfileLoading] = useState(true);
 
-  // Detect if browser URL contains Clerk SSO/OAuth callback parameters
+  // Detect if browser is on the SSO callback path Clerk redirects back to
   const isClerkCallback = typeof window !== 'undefined' && (
-    window.location.search.includes('__clerk') ||
-    window.location.search.includes('code=') ||
-    window.location.search.includes('state=') ||
+    window.location.pathname.includes('sso-callback') ||
+    window.location.search.includes('__clerk_status') ||
     window.location.hash.includes('__clerk')
   );
 
@@ -255,8 +254,8 @@ export default function App() {
     setAuthModalOpen(true);
   };
 
-  // ── Gate 0: Render official Clerk Callback handler if returning from OAuth ──
-  if (isClerkCallback && !isSignedIn) {
+  // ── Gate 0: Always render Clerk's SSO callback handler on the /sso-callback route ──
+  if (isClerkCallback) {
     return <AuthenticateWithRedirectCallback />;
   }
 
