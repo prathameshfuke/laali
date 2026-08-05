@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { useCycleStore } from '@/stores/cycleStore';
 
 export interface PairingProfile {
   pairing_code: string | null;
@@ -79,6 +80,8 @@ export async function pairWithCode(supabase: SupabaseClient, code: string) {
   const normalizedCode = code.trim().toUpperCase();
   const { data, error } = await supabase.rpc('pair_with_code', { input_code: normalizedCode });
   if (error) return { success: false, message: error.message };
+  
+  useCycleStore.getState().updateSettings({ role: 'partner' });
   return { success: true, message: `Connected with ${data.paired_with_name}.`, partnerName: data.paired_with_name as string };
 }
 

@@ -67,7 +67,7 @@ create unique index if not exists couple_pairings_partner_id_unique
 create unique index if not exists couple_pairings_user_id_unique
   on public.couple_pairings (user_id) where user_id is not null;
 
--- Pair only through this function. It validates both roles and the code before
+-- Pair only through this function. It validates the code and ensures the caller's role is 'partner' before
 -- linking the authenticated partner to the matching primary profile.
 create or replace function public.pair_with_code(input_code text)
 returns json
@@ -79,20 +79,41 @@ declare
   primary_profile public.user_profiles;
   my_profile public.user_profiles;
   normalized_code text := upper(trim(input_code));
+  caller_id text := (auth.jwt() ->> 'sub');
 begin
-  select * into my_profile from public.user_profiles where user_id = (auth.jwt() ->> 'sub');
-  if my_profile.user_id is null or my_profile.role is distinct from 'partner' then
-    raise exception 'Only a partner account can pair using a code';
+  if caller_id is null then
+    raise exception 'Not authenticated';
   end if;
 
+  -- 1. Ensure caller profile exists and role is set to 'partner'
+  select * into my_profile from public.user_profiles where user_id = caller_id;
+
+  if my_profile.user_id is null then
+    insert into public.user_profiles (user_id, role, onboarding_complete)
+    values (caller_id, 'partner', true)
+    returning * into my_profile;
+  elsif my_profile.role is distinct from 'partner' then
+    update public.user_profiles
+    set role = 'partner', updated_at = now()
+    where user_id = caller_id
+    returning * into my_profile;
+  end if;
+
+  -- 2. Find primary user matching the pairing code
   select * into primary_profile from public.user_profiles
     where pairing_code = normalized_code and role = 'primary';
+
   if primary_profile.user_id is null then
-    raise exception 'Invalid pairing code';
+    raise exception 'Invalid pairing code. Please check the 6-character code and try again.';
   end if;
 
+  if primary_profile.user_id = caller_id then
+    raise exception 'You cannot pair with your own pairing code.';
+  end if;
+
+  -- 3. Link partner to primary user
   insert into public.couple_pairings (user_id, partner_id, pair_code, status)
-  values (primary_profile.user_id, my_profile.user_id, normalized_code, 'paired')
+  values (primary_profile.user_id, caller_id, normalized_code, 'paired')
   on conflict (partner_id) where partner_id is not null do update
     set user_id = excluded.user_id, pair_code = excluded.pair_code, status = 'paired', updated_at = now();
 
