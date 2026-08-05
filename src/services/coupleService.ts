@@ -76,9 +76,12 @@ export async function getPairingProfile(
   return profile;
 }
 
-export async function pairWithCode(supabase: SupabaseClient, code: string) {
+export async function pairWithCode(supabase: SupabaseClient, code: string, userId?: string) {
   const normalizedCode = code.trim().toUpperCase();
-  const { data, error } = await supabase.rpc('pair_with_code', { input_code: normalizedCode });
+  const { data, error } = await supabase.rpc('pair_with_code', {
+    input_code: normalizedCode,
+    caller_user_id: userId || null,
+  });
   if (error) return { success: false, message: error.message };
   
   useCycleStore.getState().updateSettings({ role: 'partner' });

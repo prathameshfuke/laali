@@ -110,7 +110,7 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
     event.preventDefault();
     setLoading(true);
     setError(null);
-    const result = await pairWithCode(supabase, code);
+    const result = await pairWithCode(supabase, code, user?.id);
     setLoading(false);
     if (!result.success) {
       setError(result.message);

@@ -16,7 +16,16 @@ export function useSupabaseClient(): {
   const { getToken: clerkGetToken, isSignedIn } = useAuth();
   
   const getToken = useCallback(
-    async () => (clerkGetToken ? clerkGetToken() : null),
+    async () => {
+      if (!clerkGetToken) return null;
+      try {
+        const token = await clerkGetToken({ template: 'supabase' });
+        if (token) return token;
+      } catch {
+        // Fallback if no template is defined
+      }
+      return clerkGetToken();
+    },
     [clerkGetToken]
   );
 

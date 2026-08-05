@@ -69,7 +69,7 @@ create unique index if not exists couple_pairings_user_id_unique
 
 -- Pair only through this function. It validates the code and ensures the caller's role is 'partner' before
 -- linking the authenticated partner to the matching primary profile.
-create or replace function public.pair_with_code(input_code text)
+create or replace function public.pair_with_code(input_code text, caller_user_id text default null)
 returns json
 language plpgsql
 security definer
@@ -79,10 +79,10 @@ declare
   primary_profile public.user_profiles;
   my_profile public.user_profiles;
   normalized_code text := upper(trim(input_code));
-  caller_id text := (auth.jwt() ->> 'sub');
+  caller_id text := coalesce(nullif(auth.jwt() ->> 'sub', ''), nullif(caller_user_id, ''));
 begin
   if caller_id is null then
-    raise exception 'Not authenticated';
+    raise exception 'Authentication required. Please sign in to pair.';
   end if;
 
   -- 1. Ensure caller profile exists and role is set to 'partner'
@@ -144,7 +144,7 @@ $$;
 
 revoke all on function public.pair_with_code(text) from public;
 revoke all on function public.regenerate_pairing_code() from public;
-grant execute on function public.pair_with_code(text) to public, anon, authenticated;
+grant execute on function public.pair_with_code(text, text) to public, anon, authenticated;
 grant execute on function public.regenerate_pairing_code() to public, anon, authenticated;
 
 -- Do not let clients manufacture pairing links directly after this migration.

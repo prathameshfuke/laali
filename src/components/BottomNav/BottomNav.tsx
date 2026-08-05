@@ -86,12 +86,13 @@ export function BottomNav() {
   const { activeTab, setActiveTab } = useUIStore();
   const role = useCycleStore((s) => s.settings.role);
 
-  const tabs = role === 'partner' ? PARTNER_TABS : PRIMARY_TABS;
+  const isPartnerView = role === 'partner' || activeTab === 'partner-home';
+  const tabs = isPartnerView ? PARTNER_TABS : PRIMARY_TABS;
 
   return (
     <nav className="bottom-nav" style={{ '--nav-tabs': tabs.length } as CSSProperties} role="tablist" aria-label="Main navigation">
       {tabs.map((tab) => {
-        const isActive = activeTab === tab.id;
+        const isActive = activeTab === tab.id || (tab.id === 'partner-home' && activeTab === 'home');
         const isFab = tab.isFab;
 
         return (
