@@ -123,7 +123,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [doctorReportOpen, setDoctorReportOpen] = useState(false);
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
-  const [forceReady, setForceReady] = useState(false);
+  const [dbProfileLoading, setDbProfileLoading] = useState(true);
 
   // Detect if browser URL contains Clerk SSO/OAuth callback parameters
   const isClerkCallback = typeof window !== 'undefined' && (
@@ -140,39 +140,39 @@ export default function App() {
     }
   }, [isLoaded, isSignedIn, setAuthenticated]);
 
-  // Check store hydration and fallback timer
+  // Check store hydration
   useEffect(() => {
     if (useCycleStore.persist?.hasHydrated?.()) {
       useCycleStore.setState({ _hydrated: true });
     }
-    const timer = setTimeout(() => {
-      setForceReady(true);
-      useCycleStore.setState({ _hydrated: true });
-    }, 1200);
-    return () => clearTimeout(timer);
   }, []);
 
   // Supabase Cloud Fetch on User Sign-in
   useEffect(() => {
     if (isSignedIn && user?.id) {
       setAuthenticated(true);
+      setDbProfileLoading(true);
 
       // 1. Fetch user profile from Supabase
-      SupabaseSyncService.fetchUserProfile(supabase, user.id).then((profile) => {
-        if (profile) {
-          updateSettings({
-            ...profile,
-            onboardingComplete: Boolean(profile.onboardingComplete),
-          });
-        } else {
-          // Brand NEW user! Reset settings for fresh onboarding
-          updateSettings({
-            name: user.firstName || '',
-            onboardingComplete: false,
-            role: null,
-          });
-        }
-      });
+      SupabaseSyncService.fetchUserProfile(supabase, user.id)
+        .then((profile) => {
+          if (profile) {
+            updateSettings({
+              ...profile,
+              onboardingComplete: Boolean(profile.onboardingComplete),
+            });
+          } else {
+            // Brand NEW user! Reset settings for fresh onboarding
+            updateSettings({
+              name: user.firstName || '',
+              onboardingComplete: false,
+              role: null,
+            });
+          }
+        })
+        .finally(() => {
+          setDbProfileLoading(false);
+        });
 
       // 2. Fetch cycle logs from Supabase
       SupabaseSyncService.fetchCycleLogs(supabase, user.id).then((fetchedLogs) => {
@@ -181,6 +181,8 @@ export default function App() {
         });
         recalculate();
       });
+    } else {
+      setDbProfileLoading(false);
     }
   }, [isSignedIn, user?.id, supabase, updateSettings, setAuthenticated, recalculate]);
 
@@ -237,8 +239,8 @@ export default function App() {
     return <AuthenticateWithRedirectCallback />;
   }
 
-  // ── Gate 1: Loading ──
-  const isReady = (isLoaded && _hydrated) || forceReady;
+  // ── Gate 1: Loading (Wait for Clerk AND Supabase DB profile fetch) ──
+  const isReady = isLoaded && _hydrated && (!isSignedIn || !dbProfileLoading);
   if (!isReady) {
     return <LoadingSplash />;
   }

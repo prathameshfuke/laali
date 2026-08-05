@@ -13,6 +13,16 @@ export async function getPairingProfile(supabase: SupabaseClient, userId: string
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
+  
+  if (data && data.role === 'primary' && !data.pairing_code) {
+    try {
+      const newCode = await regeneratePairingCode(supabase);
+      return { ...data, pairing_code: newCode };
+    } catch {
+      // Fallback if rpc fails
+    }
+  }
+
   return data as PairingProfile | null;
 }
 

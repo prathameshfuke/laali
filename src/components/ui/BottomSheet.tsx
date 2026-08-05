@@ -41,9 +41,9 @@ export function BottomSheet({ isOpen, onClose, title, children }: BottomSheetPro
           />
           <motion.div
             className="bottom-sheet"
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
+            initial={{ y: '100%', x: '-50%' }}
+            animate={{ y: 0, x: '-50%' }}
+            exit={{ y: '100%', x: '-50%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
           >
             <div className="bottom-sheet__handle" />

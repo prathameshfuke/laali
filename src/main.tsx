@@ -13,6 +13,13 @@ if (!PUBLISHABLE_KEY) {
   );
 }
 
+console.log(
+  '[Clerk Env Check]',
+  'Mode:', import.meta.env.MODE,
+  '| Type:', PUBLISHABLE_KEY.startsWith('pk_live_') ? 'PROD (pk_live_)' : PUBLISHABLE_KEY.startsWith('pk_test_') ? 'DEV (pk_test_)' : 'CUSTOM',
+  '| Key:', PUBLISHABLE_KEY
+);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ClerkProvider publishableKey={PUBLISHABLE_KEY}>

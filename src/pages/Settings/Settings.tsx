@@ -178,7 +178,7 @@ export function Settings() {
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Your Data</h2>
           <p className="settings-page__data-info text-muted">
-            All data is stored locally on your device. Nothing is sent to any server.
+            Your cycle data is securely synchronized with your private account via cloud storage.
           </p>
 
           <div className="settings-page__data-stats">
@@ -292,8 +292,7 @@ export function Settings() {
         <div className="settings-page__privacy-content">
           <h3>Your data, your control</h3>
           <p>
-            Laali stores all your cycle data locally on your device. We do not have servers,
-            we do not collect analytics, and we will never sell your health information.
+            Laali syncs your data securely to your private account. We do not sell your health information or track you for advertising.
           </p>
 
           <h3>What we store</h3>

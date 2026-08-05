@@ -44,7 +44,7 @@ $$;
 
 drop trigger if exists trg_set_pairing_code on public.user_profiles;
 create trigger trg_set_pairing_code
-before insert on public.user_profiles
+before insert or update on public.user_profiles
 for each row execute function public.set_pairing_code();
 
 -- Backfill accounts created before the trigger existed.
@@ -63,6 +63,9 @@ end $$;
 
 create unique index if not exists couple_pairings_partner_id_unique
   on public.couple_pairings (partner_id) where partner_id is not null;
+
+create unique index if not exists couple_pairings_user_id_unique
+  on public.couple_pairings (user_id) where user_id is not null;
 
 -- Pair only through this function. It validates both roles and the code before
 -- linking the authenticated partner to the matching primary profile.
@@ -123,5 +126,12 @@ revoke all on function public.regenerate_pairing_code() from public;
 grant execute on function public.pair_with_code(text) to authenticated;
 grant execute on function public.regenerate_pairing_code() to authenticated;
 
--- Do not let clients manufacture pairing links after this migration.
+-- Do not let clients manufacture pairing links directly after this migration.
 drop policy if exists "Users can insert own pairing" on public.couple_pairings;
+drop policy if exists "Users can manage their couple pairings" on public.couple_pairings;
+
+create policy "Users can view their own pairing"
+  on public.couple_pairings for select
+  using (user_id = (auth.jwt() ->> 'sub') or partner_id = (auth.jwt() ->> 'sub'));
+
+revoke insert, update, delete on public.couple_pairings from authenticated;

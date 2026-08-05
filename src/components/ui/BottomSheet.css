@@ -16,14 +16,14 @@
   transform: translateX(-50%);
   width: 100%;
   max-width: var(--max-width-app);
-  max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
+  max-height: min(80dvh, calc(100dvh - 32px));
   background: var(--color-bg-elevated);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   z-index: var(--z-modal);
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-xl);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-sheet__handle {

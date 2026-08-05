@@ -93,11 +93,10 @@ CREATE TABLE IF NOT EXISTS public.couple_pairings (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Enable RLS for Couple Pairings
+-- Enable RLS for Couple Pairings (Read-only for clients, writes handled by SECURITY DEFINER RPCs)
 ALTER TABLE public.couple_pairings ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Users can manage their couple pairings"
+CREATE POLICY "Users can view their own pairing"
 ON public.couple_pairings
-FOR ALL
-USING (user_id = (auth.jwt() ->> 'sub') OR partner_id = (auth.jwt() ->> 'sub'))
-WITH CHECK (user_id = (auth.jwt() ->> 'sub') OR partner_id = (auth.jwt() ->> 'sub'));
+FOR SELECT
+USING (user_id = (auth.jwt() ->> 'sub') OR partner_id = (auth.jwt() ->> 'sub'));
