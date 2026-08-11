@@ -4,9 +4,9 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: var(--space-6) var(--space-5);
+  padding: var(--space-5) var(--space-5) 0;
   background: var(--color-bg);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .onboarding__progress {
@@ -75,12 +75,14 @@
 /* ── Content (Steps 1–2) ── */
 .onboarding__content {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
   text-align: center;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: var(--space-4);
 }
 
@@ -252,12 +254,13 @@
   border-radius: var(--radius-pill);
 }
 
-/* ── Actions ── */
+/* ── Actions — always pinned to bottom, never off screen ── */
 .onboarding__actions {
   display: flex;
   gap: var(--space-3);
-  padding-top: var(--space-4);
+  padding: var(--space-4) 0 calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
   flex-shrink: 0;
+  background: var(--color-bg);
 }
 
 .onboarding__actions .btn {
