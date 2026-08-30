@@ -62,6 +62,11 @@ body {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: 0;
+  /* establishes the containing block BottomNav pins against — required so
+     the nav stays glued to the true bottom edge instead of trailing the
+     flex column's content height (visible as a "floating" nav on short
+     pages, e.g. the partner dashboard's unpaired empty state) */
+  position: relative;
 }
 
 .page-content {

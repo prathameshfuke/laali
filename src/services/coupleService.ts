@@ -32,13 +32,30 @@ export async function getPairingProfile(
 
   let profile = data as PairingProfile | null;
 
-  // 2. Profile exists but primary user has no code yet — ask DB to generate one
+  // 2. Profile row exists but its role is blank/stale relative to what this
+  // device already knows locally (e.g. a prior onboarding write silently
+  // failed — see Onboarding.tsx's syncProfileWithRetry). Repair the remote
+  // row rather than showing the wrong pairing UI forever.
+  if (profile && !profile.role && defaultRole) {
+    const { data: repaired, error: repairErr } = await supabase
+      .from('user_profiles')
+      .update({ role: defaultRole, updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .select('pairing_code, role, name')
+      .maybeSingle();
+
+    if (!repairErr && repaired) {
+      profile = repaired as PairingProfile;
+    }
+  }
+
+  // 3. Profile exists but primary user has no code yet — ask DB to generate one
   if (profile && profile.role === 'primary' && !profile.pairing_code) {
     const newCode = await regeneratePairingCode(supabase);
     profile = { ...profile, pairing_code: newCode };
   }
 
-  // 3. No profile row at all — upsert one and let the DB trigger assign the code
+  // 4. No profile row at all — upsert one and let the DB trigger assign the code
   if (!profile) {
     const { data: upserted, error: upsertErr } = await supabase
       .from('user_profiles')

@@ -1,7 +1,13 @@
 /* Bottom Nav Styles */
 
 .bottom-nav {
-  flex-shrink: 0;
+  /* pinned to the .app-shell containing block (position:relative), not to
+     document flow — guarantees it stays flush with the true bottom edge
+     regardless of how much content the current page renders */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
   display: grid;
   grid-template-columns: repeat(var(--nav-tabs, 5), 1fr);

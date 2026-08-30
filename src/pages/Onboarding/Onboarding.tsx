@@ -12,10 +12,33 @@ import { SupabaseSyncService } from '@/services/SupabaseSyncService';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Button } from '@/components/ui/Button';
 import { useCycleStore } from '@/stores/cycleStore';
-import type { UserRole } from '@/stores/cycleStore';
+import type { UserRole, UserSettings } from '@/stores/cycleStore';
 import { addDays, formatDate, today } from '@/services/CycleEngine';
 import type { CyclePeriod } from '@/services/CycleEngine';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import './Onboarding.css';
+
+// The onboarding write is the one that decides whether the person tracking
+// their cycle ever sees a pairing code — silently swallowing a failure here
+// (as SupabaseSyncService.syncUserProfile does, by design, for background
+// syncs) leaves role/pairing_code permanently blank server-side. Retry once
+// before giving up so a transient failure (e.g. the Clerk→Supabase token
+// not being ready yet immediately after sign-up) doesn't strand the account.
+async function syncProfileWithRetry(
+  supabase: SupabaseClient,
+  userId: string,
+  settings: UserSettings,
+  attempt = 0
+): Promise<void> {
+  const ok = await SupabaseSyncService.syncUserProfile(supabase, userId, settings);
+  if (!ok && attempt < 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    return syncProfileWithRetry(supabase, userId, settings, attempt + 1);
+  }
+  if (!ok) {
+    console.error('Onboarding profile sync failed after retry — role/pairing_code may be missing server-side for user', userId);
+  }
+}
 
 const pageVariants = {
   enter: { opacity: 0, x: 60 },
@@ -124,7 +147,7 @@ export function Onboarding() {
     updateSettings(newSettings);
 
     if (user?.id) {
-      SupabaseSyncService.syncUserProfile(supabase, user.id, {
+      syncProfileWithRetry(supabase, user.id, {
         ...useCycleStore.getState().settings,
         ...newSettings,
       });
@@ -166,7 +189,7 @@ export function Onboarding() {
     updateSettings(newSettings);
 
     if (user?.id) {
-      SupabaseSyncService.syncUserProfile(supabase, user.id, {
+      syncProfileWithRetry(supabase, user.id, {
         ...useCycleStore.getState().settings,
         ...newSettings,
       });

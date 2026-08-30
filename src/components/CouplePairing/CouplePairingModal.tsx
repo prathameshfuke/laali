@@ -52,7 +52,11 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
 
   if (!isOpen) return null;
 
-  const isPrimary = profile ? profile.role === 'primary' : storeRole === 'primary';
+  // profile.role is the source of truth once it's actually set; only fall
+  // back to the locally-known role (from onboarding) when the remote row's
+  // role is missing entirely, so a blank/unsynced server row can't force
+  // the primary tracker into the "enter a partner's code" view.
+  const isPrimary = profile?.role ? profile.role === 'primary' : storeRole === 'primary';
   // Only show the code if it actually came from Supabase
   const displayCode = profile?.pairing_code ?? null;
 

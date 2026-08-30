@@ -165,10 +165,27 @@ export default function App() {
       SupabaseSyncService.fetchUserProfile(supabase, user.id)
         .then((profile) => {
           if (profile && profile.onboardingComplete) {
+            const localRole = useCycleStore.getState().settings.role;
+            // Never let a missing/null remote role clobber an already-known
+            // local role — a silently-failed Supabase write during onboarding
+            // (see SupabaseSyncService.syncUserProfile) can otherwise leave
+            // the remote row's role blank forever, and every subsequent load
+            // would re-apply that blank value locally, permanently locking
+            // the primary tracker out of their own pairing code.
+            const mergedProfile = profile.role ? profile : { ...profile, role: localRole };
             updateSettings({
-              ...profile,
+              ...mergedProfile,
               onboardingComplete: true,
             });
+            // Remote role was missing/stale relative to local — push the
+            // correct local role back up so it self-heals instead of
+            // re-corrupting on the next load.
+            if (!profile.role && localRole) {
+              SupabaseSyncService.syncUserProfile(supabase, user.id, {
+                ...useCycleStore.getState().settings,
+                ...mergedProfile,
+              });
+            }
           } else {
             // Check if local store already completed onboarding
             const isLocalComplete = useCycleStore.getState().settings.onboardingComplete;

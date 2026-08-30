@@ -5,8 +5,20 @@
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// A silent placeholder fallback here previously let every cloud write fail
+// invisibly (caught deep in SupabaseSyncService's try/catch) whenever these
+// env vars were missing on a deploy — onboarding looked successful locally
+// (localStorage) while nothing ever reached the database. Fail loud instead,
+// matching how main.tsx already treats a missing Clerk key.
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  throw new Error(
+    'Missing VITE_SUPABASE_URL and/or VITE_SUPABASE_ANON_KEY — add them to your .env file ' +
+    '(or your Vercel project\'s Environment Variables). Get them from the Supabase Dashboard → Project Settings → API.'
+  );
+}
 
 /**
  * Creates a Supabase client configured to include Clerk's JWT in the Authorization header.
