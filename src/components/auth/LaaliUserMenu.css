@@ -141,3 +141,14 @@
 .dropdown-action-item--danger:hover {
   background: var(--color-danger-bg);
 }
+
+/* A long name truncates instead of squashing the logo and avatar. */
+.user-trigger-btn { max-width: 100%; }
+.user-trigger-btn > span {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-avatar-circle,
+.user-trigger-btn > svg { flex-shrink: 0; }

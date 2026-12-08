@@ -111,7 +111,13 @@
 
 .onboarding__row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
+}
+
+.onboarding__row > * {
+  flex: 1 1 150px;
+  min-width: 0;
 }
 
 .onboarding__label {
@@ -257,6 +263,7 @@
 /* ── Actions — always pinned to bottom, never off screen ── */
 .onboarding__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   padding: var(--space-4) 0 calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
   flex-shrink: 0;
@@ -264,11 +271,12 @@
 }
 
 .onboarding__actions .btn {
-  flex: 1;
+  flex: 1 0 auto;
 }
 
 .onboarding__actions .btn--ghost {
-  flex: 0;
+  flex: none;
+  padding-inline: var(--space-3);
 }
 
 /* ── Role Picker (Step 0) ── */

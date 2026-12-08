@@ -137,8 +137,13 @@
 
 .settings-page__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-bottom: var(--space-1);
+}
+
+.settings-page__actions .btn {
+  flex: 1 0 auto;
 }
 
 /* ── Privacy ── */

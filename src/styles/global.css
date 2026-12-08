@@ -27,6 +27,7 @@ html {
 }
 
 body {
+  overflow-wrap: break-word;
   font-family: var(--font-body);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-regular);
@@ -236,3 +237,14 @@ textarea {
     border-radius: 0;
   }
 }
+
+/* Text people type (names, notes, custom tags) may break mid-word so one long
+   string can't widen the page. UI labels keep whole words. */
+.home__greeting,
+.home__summary-notes,
+.home__tag,
+.tag-selector__chip {
+  overflow-wrap: anywhere;
+}
+.tag-selector__chip { white-space: normal; text-align: left; }
+.home__user-info { min-width: 0; }
