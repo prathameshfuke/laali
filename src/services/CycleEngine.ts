@@ -201,8 +201,10 @@ export function detectCycles(logs: Record<string, DayLog>): CyclePeriod[] {
 //  4. Personal luteal length from BBT thermal shifts when temperatures are
 //     logged (otherwise the textbook 14 days), which moves ovulation and the
 //     fertile window to where this user actually ovulates.
-// ponytail: no learned weights / ML runtime; add one only if this measurably
-// underperforms on real history (it's the standard approach in the literature).
+//  5. A small ridge regression, trained on Kaggle with scripts/train_cycle_model.py
+//     (159 women, 1665 cycles), nudges the estimate from (2)+(3). It runs here on
+//     the device. Measured gain on unseen women is tiny: mean error 2.14 vs 2.16
+//     days, so retrain on richer data before expecting more from it.
 
 const MIN_CYCLE = 18;
 const MAX_CYCLE = 50;
@@ -215,6 +217,26 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+// Output of scripts/train_cycle_model.py; feature order must match features() there.
+const MODEL = { intercept: 0.34412, weights: [0.13591, -0.0702, 0.09246, -0.01617, 0.07794, -0.46447, -0.03437] };
+
+/** Days to add to the statistical estimate. Needs at least one completed cycle. */
+export function modelCorrection(lengths: number[], mean: number, sd: number, base: number, prior: number): number {
+  const n = lengths.length;
+  if (n === 0) return 0; // nothing to learn from yet: keep the user's own estimate
+  const recent = lengths.slice(-3);
+  const x = [
+    mean - base,
+    lengths[n - 1] - base,
+    median(lengths) - base,
+    recent.reduce((a, b) => a + b, 0) / recent.length - base,
+    sd,
+    n / 12,
+    prior - base,
+  ];
+  return MODEL.weights.reduce((sum, w, i) => sum + w * x[i], MODEL.intercept);
 }
 
 /** Remove cycle lengths that are implausible or far from this user's median. */
@@ -308,7 +330,8 @@ export function generatePrediction(
   ).slice(-12);
   const n = lengths.length;
   const { mean, sd } = n > 0 ? weightedStats(lengths) : { mean: prior, sd: DEFAULT_SD };
-  const predictedCycleLength = Math.round((n * mean + PRIOR_STRENGTH * prior) / (n + PRIOR_STRENGTH));
+  const base = (n * mean + PRIOR_STRENGTH * prior) / (n + PRIOR_STRENGTH);
+  const predictedCycleLength = Math.round(base + modelCorrection(lengths, mean, sd, base, prior));
 
   // The latest period may still be in progress (1 day logged so far), so it
   // only counts once there's another period after it.

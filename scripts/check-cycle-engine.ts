@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -78,3 +78,11 @@ console.log('cycle engine checks passed');
   assert.equal(getCurrentPhase(cycles, p, '2026-06-03').phase, 'menstrual');
 }
 console.log('day-count checks passed');
+
+// Trained model: silent with no history, and only ever a small nudge.
+assert.equal(modelCorrection([], 28, 3.5, 28, 28), 0);
+for (const len of [21, 28, 35]) {
+  const c = modelCorrection([len, len, len], len, 0, len, len);
+  assert.ok(Math.abs(c) < 1, `correction ${c} at ${len}`);
+}
+console.log('model checks passed');
