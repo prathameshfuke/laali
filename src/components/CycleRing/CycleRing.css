@@ -96,3 +96,5 @@
   white-space: nowrap;
   z-index: 3;
 }
+
+.cycle-ring__log-btn { min-height: 44px; }

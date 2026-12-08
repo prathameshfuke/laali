@@ -152,3 +152,5 @@
   border-radius: var(--radius-full);
   background: var(--color-accent-sage);
 }
+
+.calendar-page__switcher-btn { min-height: 40px; font-size: var(--font-size-small); }

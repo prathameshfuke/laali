@@ -145,3 +145,5 @@
   color: var(--color-ink-subtle, #977F89);
   letter-spacing: 0.02em;
 }
+
+.landing-signin-link { min-height: 44px; }

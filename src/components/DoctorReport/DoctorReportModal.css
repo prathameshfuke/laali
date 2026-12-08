@@ -187,3 +187,14 @@
     display: none !important;
   }
 }
+
+.doctor-report-overlay { padding-top: max(1rem, env(safe-area-inset-top, 0px)); }
+.doctor-report-card { max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px)); }
+
+/* Phones: two downloads side by side, Print full width, so the report keeps the room. */
+@media screen and (max-width: 480px) {
+  .doctor-report-title { font-size: 1.1rem; }
+  .doctor-report-body { padding: 1.25rem; }
+  .doctor-report-footer { display: grid; gap: 0.5rem; }
+  .doctor-report-footer > div { display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; }
+}

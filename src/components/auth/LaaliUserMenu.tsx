@@ -104,6 +104,7 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
             Pair with partner
           </button>
 
+          {settings.role !== 'partner' && (
           <button
             className="dropdown-action-item"
             onClick={() => { setIsOpen(false); onOpenDoctorReport(); }}
@@ -117,6 +118,7 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
             </svg>
             Doctor report
           </button>
+          )}
 
           <button
             className="dropdown-action-item dropdown-action-item--danger"

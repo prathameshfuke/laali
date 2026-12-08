@@ -209,3 +209,9 @@
   border-radius: var(--radius-sm, 8px);
   margin-top: 0.25rem;
 }
+
+/* Scroll inside the card when the keyboard or a short screen leaves no room. */
+.laali-auth-card { max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px)); overflow-y: auto; }
+.laali-auth-overlay { padding-top: max(1rem, env(safe-area-inset-top, 0px)); }
+.laali-auth-tab { min-height: 40px; }
+.laali-auth-close { min-width: 40px; min-height: 40px; }
