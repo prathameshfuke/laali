@@ -1,28 +1,39 @@
 """POST /api/predict {"lengths": [28, 30, ...], "prior": 28} -> {"cycleLength": 29.1}
 
-Serves cycle_model.joblib (boosted trees from scripts/train_cycle_model.py).
+Serves cycle_model.json: the boosted trees from scripts/train_cycle_model.py,
+exported by scripts/export_trees.py. Standard library only.
 Receives cycle lengths only: no names, dates or user ids, and nothing is stored.
 """
 import json
 import os
 from http.server import BaseHTTPRequestHandler
+from statistics import median
 
-import joblib
-import numpy as np
-
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "cycle_model.joblib")
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "cycle_model.json")
 _model = None
 
 
 def features(lengths, prior):
     """Same features as scripts/train_cycle_model.py (outliers already removed by the app)."""
-    h = np.array(lengths[-12:], float)
+    h = lengths[-12:]
     n = len(h)
-    w = 0.8 ** np.arange(n - 1, -1, -1)
-    mean = (w * h).sum() / w.sum()
-    sd = np.sqrt((w * (h - mean) ** 2).sum() / w.sum() * n / (n - 1)) if n >= 2 else 3.5
+    w = [0.8 ** i for i in range(n - 1, -1, -1)]
+    mean = sum(a * b for a, b in zip(w, h)) / sum(w)
+    sd = (sum(a * (b - mean) ** 2 for a, b in zip(w, h)) / sum(w) * n / (n - 1)) ** 0.5 if n >= 2 else 3.5
     base = (n * mean + 2 * prior) / (n + 2)
-    return base, [mean - base, h[-1] - base, np.median(h) - base, h[max(0, n - 3):].mean() - base, sd, n / 12, prior - base]
+    last3 = h[-3:]
+    return base, [mean - base, h[-1] - base, median(h) - base, sum(last3) / len(last3) - base, sd, n / 12, prior - base]
+
+
+def run(model, x):
+    """Leaf = [value]; split = [feature, threshold, left, right]."""
+    total = model["baseline"]
+    for tree in model["trees"]:
+        node = tree[0]
+        while len(node) == 4:
+            node = tree[node[2] if x[node[0]] <= node[1] else node[3]]
+        total += node[0]
+    return total
 
 
 def valid(value):
@@ -35,9 +46,10 @@ def predict(body):
     if not (isinstance(lengths, list) and 1 <= len(lengths) <= 24 and all(map(valid, lengths)) and valid(prior)):
         raise ValueError("lengths and prior must be between 18 and 50")
     if _model is None:
-        _model = joblib.load(MODEL_PATH)  # our own file; never load one from a request
+        with open(MODEL_PATH) as f:
+            _model = json.load(f)
     base, x = features(lengths, prior)
-    return float(base + _model.predict([x])[0])
+    return base + run(_model, x)
 
 
 class handler(BaseHTTPRequestHandler):
