@@ -375,7 +375,8 @@ export function Settings() {
           <p>
             A copy stays on this device and one is stored in your account (database by Supabase,
             sign-in by Clerk), so it follows you between devices. To predict your next period, your
-            recent cycle lengths (numbers only, no name or dates) are sent to our prediction service.
+            recent cycle lengths (numbers only, no name or dates) are sent to our prediction service. Ideas on a partner's screen are written by an AI
+            service (Groq), which receives only the cycle phase and days until the next period.
           </p>
 
           <h3>Partner sharing</h3>

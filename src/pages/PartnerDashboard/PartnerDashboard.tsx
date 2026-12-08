@@ -178,6 +178,19 @@ export function PartnerDashboard() {
   const nextDate = snapshot?.nextPeriodStart
     ? new Date(`${snapshot.nextPeriodStart}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : null;
+  // Fresh ideas each day from /api/ideas; the built-in ones cover offline or errors.
+  const [fresh, setFresh] = useState<{ phase: string; say: string; skip: string; treat: string; plan: string; note: string } | null>(null);
+  useEffect(() => {
+    if (!sharedPhase || daysUntilPeriod === null) return;
+    const stop = new AbortController();
+    fetch(`/api/ideas?phase=${sharedPhase}&until=${Math.min(60, daysUntilPeriod)}&d=${todayIso()}`, { signal: stop.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data) => typeof data.say === 'string' && setFresh({ ...data, phase: sharedPhase }))
+      .catch(() => {});
+    return () => stop.abort();
+  }, [sharedPhase, daysUntilPeriod]);
+  const ai = fresh?.phase === sharedPhase ? fresh : null;
+  const ideas = ai ?? PHASE_IDEAS[sharedPhase ?? ''];
   // Dates worth knowing, worked out from the one shared date. Past ones are dropped.
   const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const next = snapshot?.nextPeriodStart;
@@ -280,7 +293,7 @@ export function PartnerDashboard() {
               <motion.div variants={itemVariants}>
                 <Card variant="outlined" padding="md">
                   <div className="partner-dashboard__tip-header">What they may be feeling</div>
-                  <p className="partner-dashboard__tip-text">{PHASE_FEELS[sharedPhase]}</p>
+                  <p className="partner-dashboard__tip-text">{ai?.note ?? PHASE_FEELS[sharedPhase]}</p>
                   {sharedPhase !== 'menstrual' && daysUntilPeriod !== null && daysUntilPeriod <= 3 && (
                     <p className="partner-dashboard__tip-text">Period is close: stock up on pads, snacks or whatever they like.</p>
                   )}
@@ -300,10 +313,10 @@ export function PartnerDashboard() {
                 <Card variant="outlined" padding="md">
                   <div className="partner-dashboard__tip-header">Today's ideas</div>
                   <dl className="partner-dashboard__rows">
-                    <div><dt>Try saying</dt><dd>“{PHASE_IDEAS[sharedPhase]?.say}”</dd></div>
-                    <div><dt>Avoid</dt><dd>{PHASE_IDEAS[sharedPhase]?.skip}</dd></div>
-                    <div><dt>A small treat</dt><dd>{PHASE_IDEAS[sharedPhase]?.treat}</dd></div>
-                    <div><dt>Time together</dt><dd>{PHASE_IDEAS[sharedPhase]?.plan}</dd></div>
+                    <div><dt>Try saying</dt><dd>“{ideas?.say}”</dd></div>
+                    <div><dt>Avoid</dt><dd>{ideas?.skip}</dd></div>
+                    <div><dt>A small treat</dt><dd>{ideas?.treat}</dd></div>
+                    <div><dt>Time together</dt><dd>{ideas?.plan}</dd></div>
                   </dl>
                 </Card>
               </motion.div>
@@ -320,7 +333,7 @@ export function PartnerDashboard() {
               )}
 
               <p className="partner-dashboard__note">
-                Estimates, and everyone is different. Ask how they feel.
+                Estimates, and everyone is different. Ask how they feel.{ai && ' Ideas written by AI.'}
                 {daysSince > 2 && ` Last updated ${daysSince} days ago.`}
               </p>
             </>
