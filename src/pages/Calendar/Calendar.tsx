@@ -21,10 +21,10 @@ import './Calendar.css';
 const DAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const FLOW_COLORS: Record<string, string> = {
-  spotting: '#F4C2CE',
-  light: '#F0A0B4',
-  medium: '#E8879E',
-  heavy: '#D4607A',
+  spotting: '#F5CFD8',
+  light: '#E07A94',
+  medium: '#C42E55',
+  heavy: '#9C1D40',
 };
 
 const listContainerVariants: Variants = {
@@ -173,15 +173,15 @@ export function Calendar() {
             {/* Legend */}
             <div className="calendar-page__legend">
               <span className="calendar-page__legend-item">
-                <span className="calendar-page__legend-dot" style={{ background: '#E8879E' }} />
+                <span className="calendar-page__legend-dot" style={{ background: '#C42E55' }} />
                 Period
               </span>
               <span className="calendar-page__legend-item">
-                <span className="calendar-page__legend-dot" style={{ background: '#F3C89A' }} />
+                <span className="calendar-page__legend-dot" style={{ background: 'var(--color-phase-ovulation)' }} />
                 Fertile
               </span>
               <span className="calendar-page__legend-item">
-                <span className="calendar-page__legend-dot calendar-page__legend-dot--ring" style={{ borderColor: '#E8879E' }} />
+                <span className="calendar-page__legend-dot calendar-page__legend-dot--ring" style={{ borderColor: '#C42E55' }} />
                 Predicted
               </span>
             </div>

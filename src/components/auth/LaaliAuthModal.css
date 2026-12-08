@@ -5,7 +5,7 @@
 .laali-auth-overlay {
   position: fixed;
   inset: 0;
-  background-color: var(--color-overlay, rgba(58, 50, 46, 0.45));
+  background-color: var(--color-overlay, rgba(42, 23, 32, 0.45));
   backdrop-filter: blur(8px);
   z-index: var(--z-modal, 300);
   display: flex;
@@ -23,10 +23,10 @@
 .laali-auth-card {
   width: 100%;
   max-width: 440px;
-  background-color: var(--color-bg-card, #FFFBF5);
-  border: 1px solid var(--color-border, #EDE4D8);
+  background-color: var(--color-bg-card, #FFFFFF);
+  border: 1px solid var(--color-border, #EEDDE0);
   border-radius: var(--radius-xl, 24px);
-  box-shadow: var(--shadow-xl, 0 16px 48px rgba(58, 50, 46, 0.14));
+  box-shadow: var(--shadow-xl, 0 16px 48px rgba(42, 23, 32, 0.14));
   padding: var(--space-6, 1.5rem);
   position: relative;
   overflow: hidden;
@@ -39,7 +39,7 @@
   background: transparent;
   border: none;
   font-size: 1.25rem;
-  color: var(--color-ink-muted, #7A6E66);
+  color: var(--color-ink-muted, #6B5560);
   cursor: pointer;
   padding: 0.25rem 0.5rem;
   border-radius: 50%;
@@ -47,7 +47,7 @@
 }
 
 .laali-auth-close:hover {
-  background: rgba(58, 50, 46, 0.05);
+  background: rgba(42, 23, 32, 0.05);
 }
 
 .laali-auth-header {
@@ -64,13 +64,13 @@
 
 .laali-auth-subtitle {
   font-size: var(--font-size-small, 0.8125rem);
-  color: var(--color-ink-muted, #7A6E66);
+  color: var(--color-ink-muted, #6B5560);
   margin: 0;
 }
 
 .laali-auth-tabs {
   display: flex;
-  background: var(--color-bg, #FBF3E8);
+  background: var(--color-bg, #FCF5F3);
   border-radius: var(--radius-pill, 999px);
   padding: 4px;
   margin-bottom: var(--space-5, 1.25rem);
@@ -83,7 +83,7 @@
   padding: 0.5rem;
   font-size: var(--font-size-small, 0.8125rem);
   font-weight: var(--font-weight-medium, 500);
-  color: var(--color-ink-muted, #7A6E66);
+  color: var(--color-ink-muted, #6B5560);
   border-radius: var(--radius-pill, 999px);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -92,9 +92,9 @@
 
 .laali-auth-tab--active {
   background: #FFFFFF;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
   font-weight: var(--font-weight-semibold, 600);
-  box-shadow: var(--shadow-xs, 0 1px 2px rgba(58, 50, 46, 0.04));
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(42, 23, 32, 0.04));
 }
 
 .laali-auth-socials {
@@ -111,10 +111,10 @@
   gap: 0.75rem;
   width: 100%;
   padding: 0.625rem 1rem;
-  border: 1px solid var(--color-border, #EDE4D8);
+  border: 1px solid var(--color-border, #EEDDE0);
   border-radius: var(--radius-md, 12px);
   background: #FFFFFF;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
   font-size: var(--font-size-body, 0.9375rem);
   font-weight: var(--font-weight-medium, 500);
   cursor: pointer;
@@ -122,8 +122,8 @@
 }
 
 .social-btn:hover {
-  background: var(--color-bg-elevated, #FFF8F0);
-  border-color: var(--color-accent-rose-light, #F4C2CE);
+  background: var(--color-bg-elevated, #FFFFFF);
+  border-color: var(--color-accent-rose-light, #F5CFD8);
   transform: translateY(-1px);
 }
 
@@ -132,17 +132,17 @@
   align-items: center;
   text-align: center;
   margin: var(--space-4, 1rem) 0;
-  color: var(--color-ink-subtle, #A89E96);
+  color: var(--color-ink-subtle, #977F89);
   font-size: var(--font-size-xs, 0.6875rem);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .laali-auth-divider::before,
 .laali-auth-divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid var(--color-border, #EDE4D8);
+  border-bottom: 1px solid var(--color-border, #EEDDE0);
 }
 
 .laali-auth-divider::before {
@@ -169,33 +169,33 @@
 .form-label {
   font-size: var(--font-size-xs, 0.6875rem);
   font-weight: var(--font-weight-semibold, 600);
-  color: var(--color-ink-muted, #7A6E66);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--color-ink-muted, #6B5560);
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .form-input {
   width: 100%;
   padding: 0.625rem 0.875rem;
-  border: 1px solid var(--color-border, #EDE4D8);
+  border: 1px solid var(--color-border, #EEDDE0);
   border-radius: var(--radius-md, 12px);
   background: #FFFFFF;
   font-family: inherit;
   font-size: var(--font-size-body, 0.9375rem);
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .form-input:focus {
-  border-color: var(--color-accent-rose, #E8879E);
-  box-shadow: 0 0 0 3px rgba(232, 135, 158, 0.15);
+  border-color: var(--color-accent-rose, #C42E55);
+  box-shadow: 0 0 0 3px rgba(196, 46, 85, 0.15);
 }
 
 .auth-error-msg {
   font-size: var(--font-size-xs, 0.6875rem);
-  color: #D32F2F;
-  background: #FFEBEE;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-sm, 8px);
   margin-top: 0.25rem;
@@ -203,8 +203,8 @@
 
 .auth-info-msg {
   font-size: var(--font-size-xs, 0.6875rem);
-  color: #388E3C;
-  background: #E8F5E9;
+  color: var(--color-success);
+  background: var(--color-success-bg);
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-sm, 8px);
   margin-top: 0.25rem;

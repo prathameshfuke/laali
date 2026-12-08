@@ -95,7 +95,7 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
                 <line x1="16" y1="13" x2="8" y2="13" />
                 <line x1="16" y1="17" x2="8" y2="17" />
               </svg>
-              <span>Gynecologist & Clinical Summary Report</span>
+              <span>Report for your doctor</span>
             </div>
             <motion.button
               className="laali-auth-close no-print"
@@ -113,10 +113,10 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
           <div className="doctor-report-body">
             <div className="print-medical-header">
               <div>
-                <h2 style={{ fontFamily: 'Fraunces, serif', margin: 0, fontSize: '1.5rem', color: '#3A322E' }}>
+                <h2 style={{ fontFamily: 'var(--font-display)', margin: 0, fontSize: '1.5rem', color: 'var(--color-ink)' }}>
                   Laali Health Companion Report
                 </h2>
-                <div style={{ fontSize: '0.85rem', color: '#7A6E66', marginTop: '0.25rem' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--color-ink-muted)', marginTop: '0.25rem' }}>
                   Generated on: <strong>{todayStr}</strong>
                 </div>
               </div>
@@ -127,43 +127,43 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
 
             {/* Timeframe Selector (No Print) */}
             <div className="no-print" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#7A6E66' }}>Timeframe:</span>
+              <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-ink-muted)' }}>Timeframe:</span>
               <select
                 value={timeframe}
                 onChange={(e: any) => setTimeframe(e.target.value)}
                 style={{
                   padding: '0.375rem 0.75rem',
                   borderRadius: '8px',
-                  border: '1px solid #EDE4D8',
+                  border: '1px solid var(--color-border)',
                   fontSize: '0.85rem',
-                  backgroundColor: '#FFFBF5',
+                  backgroundColor: 'var(--color-bg-card)',
                 }}
               >
                 <option value="3_months">Last 3 Months</option>
                 <option value="6_months">Last 6 Months</option>
                 <option value="1_year">Last 1 Year</option>
-                <option value="all">All History</option>
+                <option value="all">All history</option>
               </select>
             </div>
 
             {/* Metrics Overview Grid */}
             <div>
-              <div className="report-section-title">Cycle Parameters</div>
+              <div className="report-section-title">Cycle summary</div>
               <div className="report-grid">
                 <div className="report-metric-box">
-                  <div className="metric-label">Average Cycle Length</div>
+                  <div className="metric-label">Average cycle length</div>
                   <div className="metric-value">{avgCycleLength} Days</div>
                   <div className="metric-subtext">Baseline regularity parameter</div>
                 </div>
 
                 <div className="report-metric-box">
-                  <div className="metric-label">Average Menses Duration</div>
+                  <div className="metric-label">Average period length</div>
                   <div className="metric-value">{avgPeriodLength} Days</div>
                   <div className="metric-subtext">Bleeding duration</div>
                 </div>
 
                 <div className="report-metric-box">
-                  <div className="metric-label">Recorded Cycles</div>
+                  <div className="metric-label">Recorded cycles</div>
                   <div className="metric-value">{cycleCount || 1}</div>
                   <div className="metric-subtext">{totalLoggedDays} total logged days</div>
                 </div>
@@ -172,9 +172,9 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
 
             {/* Most Frequent Symptoms */}
             <div>
-              <div className="report-section-title">Top Reported Symptoms</div>
+              <div className="report-section-title">Most logged symptoms</div>
               {sortedSymptoms.length === 0 ? (
-                <p style={{ fontSize: '0.85rem', color: '#7A6E66', fontStyle: 'italic' }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--color-ink-muted)', fontStyle: 'italic' }}>
                   No symptom logs recorded in this timeframe yet.
                 </p>
               ) : (
@@ -192,13 +192,13 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
             <div>
               <div className="report-section-title">Emotional & Mood Indicators</div>
               {sortedMoods.length === 0 ? (
-                <p style={{ fontSize: '0.85rem', color: '#7A6E66', fontStyle: 'italic' }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--color-ink-muted)', fontStyle: 'italic' }}>
                   No mood entries recorded in this timeframe yet.
                 </p>
               ) : (
                 <div className="symptom-tag-cloud">
                   {sortedMoods.map(([mood, count]) => (
-                    <span key={mood} className="symptom-pill" style={{ borderColor: '#F4C2CE' }}>
+                    <span key={mood} className="symptom-pill" style={{ borderColor: 'var(--color-accent-rose-light)' }}>
                       <strong>{mood}</strong> ({count}x)
                     </span>
                   ))}
@@ -211,16 +211,16 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
               <div className="report-section-title">Patient Notes & Physician Discussion Points</div>
               <div
                 style={{
-                  background: '#FBF3E8',
+                  background: 'var(--color-bg)',
                   padding: '1rem',
                   borderRadius: '12px',
-                  border: '1px dashed #EDE4D8',
+                  border: '1px dashed var(--color-border)',
                   minHeight: '80px',
                   fontSize: '0.875rem',
-                  color: '#3A322E',
+                  color: 'var(--color-ink)',
                 }}
               >
-                <p style={{ margin: 0, color: '#7A6E66' }}>
+                <p style={{ margin: 0, color: 'var(--color-ink-muted)' }}>
                   • Bring this report to your next gynecological consultation.
                   <br />
                   • High symptom frequency or sudden cycle variations will be automatically highlighted above for medical evaluation.
@@ -231,7 +231,7 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
 
           {/* Footer Actions */}
           <div className="doctor-report-footer no-print">
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <Button variant="secondary" size="sm" onClick={handleExportCSV}>
                 Download CSV
               </Button>
@@ -240,9 +240,6 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
               </Button>
             </div>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <Button variant="ghost" size="sm" onClick={onClose}>
-                Close
-              </Button>
               <Button variant="primary" size="sm" onClick={handlePrint}>
                 Print / Save PDF
               </Button>

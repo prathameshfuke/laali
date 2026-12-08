@@ -30,7 +30,7 @@
 }
 
 .day-strip__day:hover {
-  background: rgba(58, 50, 46, 0.04);
+  background: rgba(42, 23, 32, 0.04);
 }
 
 .day-strip__day--today {

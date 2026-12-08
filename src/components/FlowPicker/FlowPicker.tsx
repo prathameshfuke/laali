@@ -35,7 +35,7 @@ function DropletIcon({ filled, count }: { filled: boolean; count: number }) {
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            opacity={filled ? 1 : 0.4}
+            opacity={filled ? 1 : 0.75}
             transform={`scale(${scale})`}
             transform-origin={`${x}px 20px`}
           />
@@ -68,7 +68,7 @@ export function FlowPicker({ value, onChange }: FlowPickerProps) {
 
   return (
     <div className="flow-picker">
-      <label className="flow-picker__label">Flow Intensity</label>
+      <label className="flow-picker__label">Flow</label>
       <div className="flow-picker__options">
         {FLOW_LEVELS.map(({ key, label, drops }) => (
           <motion.button

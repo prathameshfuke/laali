@@ -303,7 +303,7 @@
 .onboarding__role-card--active {
   border-color: var(--color-accent-rose);
   background: var(--color-phase-menstrual-bg);
-  box-shadow: 0 0 0 4px rgba(232, 135, 158, 0.12);
+  box-shadow: 0 0 0 4px rgba(196, 46, 85, 0.12);
 }
 
 .onboarding__role-icon {
@@ -322,8 +322,8 @@
 }
 
 .onboarding__role-icon--partner {
-  background: var(--color-phase-ovulation-bg, #EDFAF4);
-  color: var(--color-accent-rose-deep, #D06E86);
+  background: var(--color-phase-ovulation-bg, #FCF0DC);
+  color: var(--color-accent-rose-deep, #9C1D40);
 }
 
 .onboarding__role-text {

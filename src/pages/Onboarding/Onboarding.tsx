@@ -483,7 +483,7 @@ export function Onboarding() {
               <Button variant="ghost" onClick={() => setStep(1)}>Back</Button>
               <Button variant="ghost" onClick={handleCompletePrimary}>Skip</Button>
               <Button variant="primary" onClick={handleCompletePrimary}>
-                {importDates.length > 0 ? 'Import & Start' : 'Start Fresh'}
+                {importDates.length > 0 ? 'Import & Start' : 'Start fresh'}
               </Button>
             </div>
           </motion.div>
