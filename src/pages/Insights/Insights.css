@@ -16,25 +16,6 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* ── Empty State ── */
-.insights-page__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  text-align: center;
-  padding: var(--space-12) 0;
-}
-
-.insights-page__empty h2 {
-  font-size: var(--font-size-h2);
-}
-
-.insights-page__empty p {
-  max-width: 260px;
-}
-
 /* ── Stats Grid ── */
 .insights-page__stats {
   display: grid;
@@ -169,3 +150,7 @@
   box-shadow: none;
 }
 .insights-page__tabs button { font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); padding: 6px 14px; }
+
+/* Summary tiles: equal width and height, text left-aligned. */
+.insights-page__content .card { height: 100%; }
+.insights-page__digest > div:first-child, .insights-page__regularity > div:first-child { flex: 1; min-width: 0; }
