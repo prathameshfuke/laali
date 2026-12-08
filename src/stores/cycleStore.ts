@@ -16,6 +16,7 @@ import {
   calculateInsights,
   type CycleInsights,
   today,
+  addDays,
 } from '@/services/CycleEngine';
 
 export type UserRole = 'primary' | 'partner' | null;
@@ -33,6 +34,8 @@ export interface UserSettings {
   pin?: string;
   onboardingComplete: boolean;
   isAuthenticated: boolean;    // Session authentication state (persisted locally)
+  ownerId?: string;            // Clerk user id this local data belongs to
+  sharePhase?: boolean;        // Share phase snapshot with a paired partner (default on)
 }
 
 interface CycleState {
@@ -150,11 +153,9 @@ export const useCycleStore = create<CycleState>()(
         set(state => {
           const newLogs = { ...state.logs };
           cycles.forEach(cycle => {
-            const startDate = new Date(cycle.startDate);
             for (let i = 0; i < cycle.periodLength; i++) {
-              const d = new Date(startDate);
-              d.setDate(d.getDate() + i);
-              const dateStr = d.toISOString().slice(0, 10);
+              // Local-date math (toISOString is UTC and can shift the day across DST).
+              const dateStr = addDays(cycle.startDate, i);
               if (!newLogs[dateStr]) {
                 newLogs[dateStr] = {
                   date: dateStr,
@@ -190,7 +191,7 @@ export const useCycleStore = create<CycleState>()(
       recalculate: () => {
         const state = get();
         const cycles = detectCycles(state.logs);
-        const prediction = generatePrediction(cycles);
+        const prediction = generatePrediction(cycles, state.settings.cycleLength, state.logs);
         const phaseInfo = getCurrentPhase(cycles, prediction, today());
         const insights = calculateInsights(cycles, state.logs);
 

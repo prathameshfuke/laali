@@ -17,7 +17,12 @@ const CLERK_SECRET_KEY = process.env.CLERK_SECRET_KEY;
 app.use(cors());
 app.use(express.json());
 
-const clerkClient = CLERK_SECRET_KEY ? createClerkClient({ secretKey: CLERK_SECRET_KEY }) : null;
+if (!CLERK_SECRET_KEY) {
+  // Previously this fell back to a mock user and accepted any bearer token.
+  console.error('CLERK_SECRET_KEY is not set; refusing to start.');
+  process.exit(1);
+}
+const clerkClient = createClerkClient({ secretKey: CLERK_SECRET_KEY });
 
 // Middleware to verify Clerk authentication token
 async function verifyAuth(req, res, next) {
@@ -29,12 +34,8 @@ async function verifyAuth(req, res, next) {
   const token = authHeader.split(' ')[1];
 
   try {
-    if (clerkClient) {
-      const verifiedToken = await clerkClient.verifyToken(token);
-      req.userId = verifiedToken.sub;
-    } else {
-      req.userId = 'mock_user_id';
-    }
+    const verifiedToken = await clerkClient.verifyToken(token);
+    req.userId = verifiedToken.sub;
     next();
   } catch (error) {
     console.error('Token verification error:', error);

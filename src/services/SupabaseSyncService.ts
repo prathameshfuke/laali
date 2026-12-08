@@ -89,31 +89,30 @@ export const SupabaseSyncService = {
     supabase: SupabaseClient,
     userId: string
   ): Promise<Partial<UserSettings> | null> {
-    try {
-      const { data, error } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('user_id', userId)
-        .maybeSingle();
+    // Throws on a failed request; null means "no profile row exists".
+    // Callers must not treat a network/auth error as a brand-new user, or a
+    // returning user gets pushed back through onboarding.
+    const { data, error } = await supabase
+      .from('user_profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle();
 
-      if (error || !data) return null;
+    if (error) throw new Error(error.message);
+    if (!data) return null;
 
-      return {
-        name: data.name ?? '',
-        mascotName: data.mascot_name ?? 'Laali',
-        role: (data.role as 'primary' | 'partner' | null) ?? null,
-        periodLength: data.period_length ?? undefined,
-        cycleLength: data.cycle_length ?? undefined,
-        tempUnit: data.temp_unit === 'F' ? 'F' as const : 'C' as const,
-        advancedTracking: Boolean(data.advanced_tracking),
-        reduceMotion: Boolean(data.reduce_motion),
-        onboardingComplete: Boolean(data.onboarding_complete),
-        isAuthenticated: true,
-      };
-    } catch (err) {
-      console.error('Error fetching profile from Supabase:', err);
-      return null;
-    }
+    return {
+      name: data.name ?? '',
+      mascotName: data.mascot_name ?? 'Laali',
+      role: (data.role as 'primary' | 'partner' | null) ?? null,
+      periodLength: data.period_length ?? 5,
+      cycleLength: data.cycle_length ?? 28,
+      tempUnit: data.temp_unit === 'F' ? 'F' as const : 'C' as const,
+      advancedTracking: Boolean(data.advanced_tracking),
+      reduceMotion: Boolean(data.reduce_motion),
+      onboardingComplete: Boolean(data.onboarding_complete),
+      isAuthenticated: true,
+    };
   },
 
   /**
@@ -172,32 +171,28 @@ export const SupabaseSyncService = {
     supabase: SupabaseClient,
     userId: string
   ): Promise<Record<string, DayLog>> {
-    try {
-      const { data, error } = await supabase
-        .from('cycle_logs')
-        .select('*')
-        .eq('user_id', userId);
+    // Throws on failure so the caller keeps local logs instead of wiping them.
+    const { data, error } = await supabase
+      .from('cycle_logs')
+      .select('*')
+      .eq('user_id', userId);
 
-      if (error || !data) return {};
+    if (error) throw new Error(error.message);
 
-      const logs: Record<string, DayLog> = {};
-      data.forEach((row: CycleLogRow) => {
-        logs[row.log_date] = {
-          date: row.log_date,
-          flow: (row.flow as any) || undefined,
-          symptoms: row.symptoms || [],
-          moods: row.moods || [],
-          notes: row.notes || undefined,
-          bbt: row.bbt || undefined,
-          cervicalMucus: (row.cervical_mucus as any) || undefined,
-        };
-      });
+    const logs: Record<string, DayLog> = {};
+    data.forEach((row: CycleLogRow) => {
+      logs[row.log_date] = {
+        date: row.log_date,
+        flow: (row.flow as any) || undefined,
+        symptoms: row.symptoms || [],
+        moods: row.moods || [],
+        notes: row.notes || undefined,
+        bbt: row.bbt || undefined,
+        cervicalMucus: (row.cervical_mucus as any) || undefined,
+      };
+    });
 
-      return logs;
-    } catch (err) {
-      console.error('Error fetching cycle logs from Supabase:', err);
-      return {};
-    }
+    return logs;
   },
 
   /**
@@ -263,13 +258,17 @@ export const SupabaseSyncService = {
     userId: string
   ): Promise<boolean> {
     try {
-      await Promise.all([
+      // couple_pairings is not client-writable under RLS; the unpair RPC
+      // removes the link (it's a no-op if the migration hasn't run yet).
+      await supabase.rpc('unpair');
+      const results = await Promise.all([
         supabase.from('cycle_logs').delete().eq('user_id', userId),
         supabase.from('imported_cycles').delete().eq('user_id', userId),
         supabase.from('user_profiles').delete().eq('user_id', userId),
-        supabase.from('couple_pairings').delete().or(`user_id.eq.${userId},partner_id.eq.${userId}`),
       ]);
-      return true;
+      const failed = results.find((r) => r.error);
+      if (failed?.error) console.warn('Cloud delete incomplete:', failed.error.message);
+      return !failed;
     } catch (err) {
       console.error('Error deleting user data from Supabase:', err);
       return false;

@@ -3,7 +3,7 @@
    Auth-gated & Supabase Cloud DB Synced
    =========================== */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useUser, AuthenticateWithRedirectCallback } from '@clerk/react';
 import { useSupabaseClient } from '@/hooks/useSupabaseClient';
@@ -25,6 +25,24 @@ import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
 import { CouplePairingModal } from '@/components/CouplePairing/CouplePairingModal';
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
+import { Button } from '@/components/ui/Button';
+import type { DayLog } from '@/services/CycleEngine';
+
+// Retry a Supabase read a few times with a per-attempt timeout, so a cold
+// start or a slow token refresh doesn't look like "no data".
+async function withRetry<T>(fn: () => Promise<T>, attempts = 3, timeoutMs = 8000): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await Promise.race([
+        fn(),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Request timed out')), timeoutMs)),
+      ]);
+    } catch (err) {
+      if (i >= attempts - 1) throw err;
+      await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+    }
+  }
+}
 
 const pageVariants = {
   initial: { opacity: 0, y: 8 },
@@ -124,6 +142,10 @@ export default function App() {
   const [doctorReportOpen, setDoctorReportOpen] = useState(false);
   const [couplePairingOpen, setCouplePairingOpen] = useState(false);
   const [dbProfileLoading, setDbProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  // Last log state known to be in the cloud (see the log sync effect).
+  const syncedLogs = useRef<Record<string, DayLog>>({});
 
   // Detect if browser is on the SSO callback path Clerk redirects back to
   const isClerkCallback = typeof window !== 'undefined' && (
@@ -152,92 +174,124 @@ export default function App() {
 
   // Supabase Cloud Fetch on User Sign-in
   useEffect(() => {
-    if (isSignedIn && user?.id) {
-      setAuthenticated(true);
-      setDbProfileLoading(true);
-
-      // Safety timeout to prevent getting stuck on LoadingSplash
-      const safetyTimer = setTimeout(() => {
-        setDbProfileLoading(false);
-      }, 2500);
-
-      // 1. Fetch user profile from Supabase
-      SupabaseSyncService.fetchUserProfile(supabase, user.id)
-        .then((profile) => {
-          if (profile && profile.onboardingComplete) {
-            const localRole = useCycleStore.getState().settings.role;
-            // Never let a missing/null remote role clobber an already-known
-            // local role — a silently-failed Supabase write during onboarding
-            // (see SupabaseSyncService.syncUserProfile) can otherwise leave
-            // the remote row's role blank forever, and every subsequent load
-            // would re-apply that blank value locally, permanently locking
-            // the primary tracker out of their own pairing code.
-            const mergedProfile = profile.role ? profile : { ...profile, role: localRole };
-            updateSettings({
-              ...mergedProfile,
-              onboardingComplete: true,
-            });
-            // Remote role was missing/stale relative to local — push the
-            // correct local role back up so it self-heals instead of
-            // re-corrupting on the next load.
-            if (!profile.role && localRole) {
-              SupabaseSyncService.syncUserProfile(supabase, user.id, {
-                ...useCycleStore.getState().settings,
-                ...mergedProfile,
-              });
-            }
-          } else {
-            // Check if local store already completed onboarding
-            const isLocalComplete = useCycleStore.getState().settings.onboardingComplete;
-            if (isLocalComplete) {
-              // Immediately sync existing profile up to Supabase
-              SupabaseSyncService.syncUserProfile(supabase, user.id, useCycleStore.getState().settings);
-            } else {
-              // Brand NEW user: start fresh onboarding
-              updateSettings({
-                name: user.firstName || '',
-                onboardingComplete: false,
-                role: null,
-              });
-            }
-          }
-        })
-        .finally(() => {
-          clearTimeout(safetyTimer);
-          setDbProfileLoading(false);
-        });
-
-      // 2. Fetch cycle logs & imported cycles from Supabase
-      Promise.all([
-        SupabaseSyncService.fetchCycleLogs(supabase, user.id),
-        SupabaseSyncService.fetchImportedCycles(supabase, user.id),
-      ]).then(([fetchedLogs, fetchedImported]) => {
-        useCycleStore.setState({
-          logs: fetchedLogs || {},
-          importedCycles: fetchedImported || [],
-        });
-        recalculate();
-      });
-    } else {
+    if (!isSignedIn || !user?.id) {
       setDbProfileLoading(false);
+      return;
     }
-  }, [isSignedIn, user?.id, supabase, updateSettings, setAuthenticated, recalculate]);
+    const uid = user.id;
+    let cancelled = false;
+    setProfileError(false);
+    setDbProfileLoading(true);
 
-  // Auto-sync User Profile to Supabase Cloud DB whenever settings change
+    // Local data belongs to a different account (shared device / account
+    // switch): wipe it so it is never shown to, or pushed into, this account.
+    const localOwner = useCycleStore.getState().settings.ownerId;
+    if (localOwner && localOwner !== uid) {
+      useCycleStore.getState().deleteAllData();
+    }
+    updateSettings({ ownerId: uid });
+    setAuthenticated(true);
+
+    // 1. Profile. A failed request is NOT a new user: retry, and if the
+    // server stays unreachable keep whatever this device already has
+    // instead of sending the user back through onboarding.
+    withRetry(() => SupabaseSyncService.fetchUserProfile(supabase, uid))
+      .then((profile) => {
+        if (cancelled) return;
+        const local = useCycleStore.getState().settings;
+        if (profile?.onboardingComplete) {
+          // Never let a missing remote role clobber a known local role.
+          const merged = profile.role ? profile : { ...profile, role: local.role };
+          updateSettings({ ...merged, onboardingComplete: true });
+          if (!profile.role && local.role) {
+            SupabaseSyncService.syncUserProfile(supabase, uid, useCycleStore.getState().settings);
+          }
+        } else if (local.onboardingComplete) {
+          // Remote row missing/incomplete but this device finished onboarding: push it up.
+          SupabaseSyncService.syncUserProfile(supabase, uid, local);
+        } else {
+          updateSettings({ name: local.name || user.firstName || '', onboardingComplete: false, role: null });
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.warn('Could not load profile from Supabase:', err);
+        // Only block the user if there's nothing local to fall back on.
+        if (!useCycleStore.getState().settings.onboardingComplete) setProfileError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setDbProfileLoading(false);
+      });
+
+    // 2. Logs: merge remote over local. Local-only entries (logged offline or
+    // whose upload failed) are kept and re-uploaded by the sync effect below.
+    Promise.all([
+      withRetry(() => SupabaseSyncService.fetchCycleLogs(supabase, uid)),
+      SupabaseSyncService.fetchImportedCycles(supabase, uid),
+    ])
+      .then(([remoteLogs, remoteImported]) => {
+        if (cancelled) return;
+        // These came from the cloud, so the sync effect needn't upload them again.
+        syncedLogs.current = { ...syncedLogs.current, ...remoteLogs };
+        useCycleStore.setState((state) => ({
+          logs: { ...state.logs, ...remoteLogs },
+          importedCycles: remoteImported.length ? remoteImported : state.importedCycles,
+        }));
+        recalculate();
+      })
+      .catch((err) => console.warn('Keeping local logs; Supabase fetch failed:', err));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isSignedIn, user?.id, user?.firstName, supabase, updateSettings, setAuthenticated, recalculate, retryKey]);
+
+  // Auto-sync profile — only after the remote profile has been read, so a
+  // stale copy on this device can't overwrite newer cloud data.
   useEffect(() => {
-    if (isSignedIn && user?.id && settings.onboardingComplete) {
+    if (isSignedIn && user?.id && settings.onboardingComplete && !dbProfileLoading) {
       SupabaseSyncService.syncUserProfile(supabase, user.id, settings);
     }
-  }, [settings, isSignedIn, user?.id, supabase]);
+  }, [settings, isSignedIn, user?.id, supabase, dbProfileLoading]);
 
-  // Auto-sync Logs to Supabase Cloud DB whenever logs change
+  // Auto-sync logs: upload only entries that changed and delete removed ones
+  // (previously every log was re-uploaded on every edit and deletions never
+  // reached the cloud, so deleted days came back on the next sign-in).
   useEffect(() => {
-    if (isSignedIn && user?.id && settings.onboardingComplete) {
-      Object.entries(logs).forEach(([logDate, log]) => {
-        SupabaseSyncService.syncCycleLog(supabase, user.id, logDate, log);
-      });
+    if (!isSignedIn || !user?.id || !settings.onboardingComplete) return;
+    const prev = syncedLogs.current;
+    for (const [date, log] of Object.entries(logs)) {
+      if (prev[date] !== log) SupabaseSyncService.syncCycleLog(supabase, user.id, date, log);
     }
+    for (const date of Object.keys(prev)) {
+      if (!(date in logs)) SupabaseSyncService.syncCycleLog(supabase, user.id, date, null);
+    }
+    syncedLogs.current = logs;
   }, [logs, isSignedIn, user?.id, supabase, settings.onboardingComplete]);
+
+  // Share a small snapshot with a paired partner (phase only; never raw logs).
+  // Kept out of syncUserProfile so a database without the shared_snapshot
+  // column (migration not yet run) can't break the main profile sync.
+  const phaseInfo = useCycleStore((s) => s.phaseInfo);
+  const prediction = useCycleStore((s) => s.prediction);
+  const cycleCount = useCycleStore((s) => s.cycles.length);
+  useEffect(() => {
+    if (!isSignedIn || !user?.id || dbProfileLoading || settings.role !== 'primary') return;
+    const snapshot = settings.sharePhase === false || cycleCount === 0 ? null : {
+      phase: phaseInfo.phase,
+      dayInCycle: phaseInfo.dayInCycle,
+      daysUntilNextPeriod: phaseInfo.daysUntilNextPeriod,
+      nextPeriodStart: prediction?.nextPeriodStart ?? null,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
+    supabase
+      .from('user_profiles')
+      .update({ shared_snapshot: snapshot })
+      .eq('user_id', user.id)
+      .then(({ error }) => {
+        if (error) console.warn('Partner snapshot not shared:', error.message);
+      });
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
 
   // Recalculate predictions on mount
   useEffect(() => {
@@ -281,6 +335,19 @@ export default function App() {
   const isProfileLoading = Boolean(isSignedIn && dbProfileLoading);
   if (isClerkLoading || !_hydrated || isProfileLoading) {
     return <LoadingSplash />;
+  }
+
+  // ── Gate 1b: Couldn't reach the server and nothing local to show ──
+  if (isSignedIn && profileError) {
+    return (
+      <div className="app-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', padding: 24 }}>
+          <img src="/logo.png" alt="Laali" style={{ height: 44, margin: '0 auto 12px', display: 'block' }} />
+          <p style={{ marginBottom: 16 }}>We couldn't load your account. Check your connection and try again.</p>
+          <Button onClick={() => setRetryKey((k) => k + 1)}>Try again</Button>
+        </div>
+      </div>
+    );
   }
 
   // ── Gate 2: Signed out → Landing ──

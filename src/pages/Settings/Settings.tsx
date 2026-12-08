@@ -13,7 +13,9 @@ import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
 import { CouplePairingModal } from '@/components/CouplePairing/CouplePairingModal';
-import { useClerk } from '@clerk/react';
+import { useClerk, useUser } from '@clerk/react';
+import { useSupabaseClient } from '@/hooks/useSupabaseClient';
+import { SupabaseSyncService } from '@/services/SupabaseSyncService';
 import { useCycleStore } from '@/stores/cycleStore';
 import { ExportService } from '@/services/ExportService';
 import './Settings.css';
@@ -40,6 +42,8 @@ const itemVariants: Variants = {
 
 export function Settings() {
   const { signOut } = useClerk();
+  const { user } = useUser();
+  const { supabase } = useSupabaseClient();
   const { settings, updateSettings, logs, cycles, deleteAllData } = useCycleStore();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -66,6 +70,8 @@ export function Settings() {
   const handleDelete = async () => {
     if (deleteConfirmText.toLowerCase() === 'delete') {
       triggerHaptic();
+      // Delete the cloud copy too; otherwise everything came back on next sign-in.
+      if (user?.id) await SupabaseSyncService.deleteAllUserData(supabase, user.id);
       deleteAllData();
       setShowDeleteConfirm(false);
       setDeleteConfirmText('');
@@ -132,6 +138,16 @@ export function Settings() {
           >
             {settings.role === 'partner' ? 'Enter Pairing Code' : 'View My Pairing Code'}
           </Button>
+          {settings.role !== 'partner' && (
+            <>
+              <div className="settings-page__divider" />
+              <Toggle
+                label="Share my current phase with my partner"
+                checked={settings.sharePhase !== false}
+                onChange={(v) => updateSettings({ sharePhase: v })}
+              />
+            </>
+          )}
         </Card>
       </motion.div>
 

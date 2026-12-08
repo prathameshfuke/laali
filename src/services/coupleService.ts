@@ -76,13 +76,14 @@ export async function getPairingProfile(
   return profile;
 }
 
-export async function pairWithCode(supabase: SupabaseClient, code: string, userId?: string) {
+export async function pairWithCode(supabase: SupabaseClient, code: string) {
   const normalizedCode = code.trim().toUpperCase();
-  const { data, error } = await supabase.rpc('pair_with_code', {
-    input_code: normalizedCode,
-    caller_user_id: userId || null,
-  });
-  if (error) return { success: false, message: error.message };
+  if (!/^[A-Z0-9]{6}$/.test(normalizedCode)) {
+    return { success: false, message: 'Pairing codes are 6 letters and numbers.' };
+  }
+  // The caller is identified server-side from the verified Clerk token only.
+  const { data, error } = await supabase.rpc('pair_with_code', { input_code: normalizedCode });
+  if (error) return { success: false, message: friendlyPairingError(error.message) };
 
   useCycleStore.getState().updateSettings({ role: 'partner' });
   return {
@@ -96,4 +97,17 @@ export async function regeneratePairingCode(supabase: SupabaseClient): Promise<s
   const { data, error } = await supabase.rpc('regenerate_pairing_code');
   if (error) throw new Error(`Failed to regenerate pairing code: ${error.message}`);
   return data as string;
+}
+
+function friendlyPairingError(message: string): string {
+  if (/duplicate key|unique constraint/i.test(message)) {
+    return 'This code was already used. Ask your partner for a fresh code (New code) and try again.';
+  }
+  if (/JWT|sign in|Authentication/i.test(message)) {
+    return 'Your session expired. Please sign out and back in, then try again.';
+  }
+  if (/Failed to fetch|NetworkError|timed out/i.test(message)) {
+    return "Couldn't reach Laali. Check your connection and try again.";
+  }
+  return message;
 }
