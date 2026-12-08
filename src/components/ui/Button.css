@@ -10,14 +10,17 @@
   font-family: var(--font-body);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth), color var(--duration-fast) var(--ease-smooth), transform var(--duration-fast) var(--ease-smooth);
   white-space: nowrap;
   position: relative;
   overflow: hidden;
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  background: var(--color-bg-elevated);
+  color: var(--color-ink-subtle);
+  border-color: transparent;
+  box-shadow: none;
   cursor: not-allowed;
   transform: none !important;
 }
@@ -26,7 +29,6 @@
 .btn--primary {
   background: var(--color-accent-rose);
   color: white;
-  box-shadow: var(--shadow-resting);
 }
 
 .btn--primary:hover:not(:disabled) {
@@ -49,21 +51,21 @@
 }
 
 .btn--ghost:hover:not(:disabled) {
-  background: rgba(58, 50, 46, 0.05);
+  background: rgba(42, 23, 32, 0.05);
   color: var(--color-ink);
 }
 
 .btn--danger {
-  background: var(--color-ink);
-  color: var(--color-bg);
-  box-shadow: var(--shadow-resting);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .btn--danger:hover:not(:disabled) {
-  background: #211d1b;
+  background: var(--color-danger);
+  color: white;
 }
 
-.btn:active:not(:disabled) { box-shadow: var(--shadow-pressed); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
 
 /* ── Sizes ── */
 .btn--sm {

@@ -175,14 +175,14 @@ export function LaaliAuthModal({
                 onClick={() => { triggerHaptic(); setMode('sign-in'); setErrorMsg(null); setInfoMsg(null); }}
                 whileTap={{ scale: 0.95 }}
               >
-                Sign In
+                Sign in
               </motion.button>
               <motion.button
                 className={`laali-auth-tab ${mode === 'sign-up' ? 'laali-auth-tab--active' : ''}`}
                 onClick={() => { triggerHaptic(); setMode('sign-up'); setErrorMsg(null); setInfoMsg(null); }}
                 whileTap={{ scale: 0.95 }}
               >
-                Create Account
+                Create account
               </motion.button>
             </div>
           )}
@@ -193,7 +193,7 @@ export function LaaliAuthModal({
           {step ? (
             <form className="laali-auth-form" onSubmit={handleVerify}>
               <div className="form-group">
-                <label className="form-label">Verification Code</label>
+                <label className="form-label">Verification code</label>
                 <input
                   type="text"
                   className="form-input"
@@ -249,7 +249,7 @@ export function LaaliAuthModal({
 
               <form className="laali-auth-form" onSubmit={mode === 'sign-in' ? handleSignIn : handleSignUp}>
                 <div className="form-group">
-                  <label className="form-label">Email Address</label>
+                  <label className="form-label">Email</label>
                   <input
                     type="email"
                     className="form-input"
@@ -273,7 +273,7 @@ export function LaaliAuthModal({
                 {/* Clerk's bot protection mounts its widget here during sign-up */}
                 <div id="clerk-captcha" />
                 <Button variant="primary" fullWidth loading={loading} type="submit" style={{ marginTop: '0.5rem' }}>
-                  {mode === 'sign-in' ? 'Sign In' : 'Create Account'}
+                  {mode === 'sign-in' ? 'Sign in' : 'Create account'}
                 </Button>
                 {mode === 'sign-in' && (
                   <Button variant="ghost" fullWidth type="button" onClick={handleForgotPassword}>

@@ -116,7 +116,7 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
         >
           <button className="couple-modal-close" onClick={onClose} aria-label="Close">×</button>
           <div className="couple-modal-header">
-            <div className="couple-modal-title">Couples Mode</div>
+            <div className="couple-modal-title">Couples mode</div>
             <p className="couple-modal-subtitle">Share only what feels right for you.</p>
           </div>
 

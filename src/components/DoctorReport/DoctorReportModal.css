@@ -5,7 +5,7 @@
 .doctor-report-overlay {
   position: fixed;
   inset: 0;
-  background-color: var(--color-overlay, rgba(58, 50, 46, 0.5));
+  background-color: var(--color-overlay, rgba(42, 23, 32, 0.5));
   backdrop-filter: blur(8px);
   z-index: var(--z-modal, 300);
   display: flex;
@@ -19,9 +19,9 @@
   max-width: 760px;
   max-height: 90vh;
   background-color: #FFFFFF;
-  border: 1px solid var(--color-border, #EDE4D8);
+  border: 1px solid var(--color-border, #EEDDE0);
   border-radius: var(--radius-xl, 24px);
-  box-shadow: var(--shadow-xl, 0 16px 48px rgba(58, 50, 46, 0.16));
+  box-shadow: var(--shadow-xl, 0 16px 48px rgba(42, 23, 32, 0.16));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -29,18 +29,18 @@
 
 .doctor-report-header {
   padding: 1.25rem 1.75rem;
-  background: var(--color-bg-card, #FFFBF5);
-  border-bottom: 1px solid var(--color-border, #EDE4D8);
+  background: var(--color-bg-card, #FFFFFF);
+  border-bottom: 1px solid var(--color-border, #EEDDE0);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .doctor-report-title {
-  font-family: var(--font-display, serif);
+  font-family: var(--font-display);
   font-size: 1.375rem;
   font-weight: 700;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
   margin: 0;
   display: flex;
   align-items: center;
@@ -58,7 +58,7 @@
 
 /* Printable Report Styling */
 .print-medical-header {
-  border-bottom: 2px solid var(--color-accent-rose, #E8879E);
+  border-bottom: 2px solid var(--color-accent-rose, #C42E55);
   padding-bottom: 1rem;
   margin-bottom: 1rem;
   display: flex;
@@ -67,13 +67,13 @@
 }
 
 .report-doctor-badge {
-  background: var(--color-phase-menstrual-bg, #FCEEF1);
-  color: var(--color-accent-rose-deep, #D06E86);
+  background: var(--color-phase-menstrual-bg, #FBE7EC);
+  color: var(--color-accent-rose-deep, #9C1D40);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-pill, 999px);
-  border: 1px solid var(--color-accent-rose-light, #F4C2CE);
+  border: 1px solid var(--color-accent-rose-light, #F5CFD8);
 }
 
 .report-grid {
@@ -83,41 +83,41 @@
 }
 
 .report-metric-box {
-  background: var(--color-bg, #FBF3E8);
+  background: var(--color-bg, #FCF5F3);
   padding: 1rem;
   border-radius: var(--radius-md, 12px);
-  border: 1px solid var(--color-border, #EDE4D8);
+  border: 1px solid var(--color-border, #EEDDE0);
 }
 
 .metric-label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-ink-muted, #7A6E66);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--color-ink-muted, #6B5560);
+  text-transform: none;
+  letter-spacing: 0;
   margin-bottom: 0.25rem;
 }
 
 .metric-value {
-  font-family: var(--font-display, serif);
+  font-family: var(--font-display);
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
 }
 
 .metric-subtext {
   font-size: 0.75rem;
-  color: var(--color-ink-muted, #7A6E66);
+  color: var(--color-ink-muted, #6B5560);
   margin-top: 0.25rem;
 }
 
 .report-section-title {
-  font-family: var(--font-display, serif);
+  font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 600;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
   margin-bottom: 0.75rem;
-  border-bottom: 1px solid var(--color-border, #EDE4D8);
+  border-bottom: 1px solid var(--color-border, #EEDDE0);
   padding-bottom: 0.375rem;
 }
 
@@ -128,22 +128,36 @@
 }
 
 .symptom-pill {
-  background: var(--color-bg-card, #FFFBF5);
-  border: 1px solid var(--color-border, #EDE4D8);
+  background: var(--color-bg-card, #FFFFFF);
+  border: 1px solid var(--color-border, #EEDDE0);
   padding: 0.375rem 0.75rem;
   border-radius: var(--radius-pill, 999px);
   font-size: 0.8125rem;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
 }
 
 .doctor-report-footer {
   padding: 1rem 1.75rem;
-  background: var(--color-bg-card, #FFFBF5);
-  border-top: 1px solid var(--color-border, #EDE4D8);
+  background: var(--color-bg-card, #FFFFFF);
+  border-top: 1px solid var(--color-border, #EEDDE0);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.doctor-report-header .laali-auth-close {
+  position: static;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .doctor-report-header,
+  .doctor-report-footer {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
 }
 
 /* Print Media Specifics */
