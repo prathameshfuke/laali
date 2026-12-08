@@ -161,3 +161,37 @@
 .insights-page__rows dt::first-letter { text-transform: uppercase; }
 .insights-page__rows dd { margin: 0; font-weight: var(--font-weight-semibold); text-align: right; }
 .insights-page__fine { margin-top: var(--space-2); font-size: var(--font-size-xs); color: var(--color-ink-subtle); }
+
+/* ── Phase map ── */
+.phase-map { position: relative; padding-top: 68px; }
+.phase-map__you { position: absolute; top: 0; transform: translateX(-50%); }
+.phase-map__bar { display: flex; gap: 2px; height: 14px; border-radius: var(--radius-pill); overflow: hidden; }
+.chart-legend { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--font-size-xs); color: var(--color-ink-muted); }
+.chart-legend li { display: flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ── 5-week diary: one hue, darker means heavier ── */
+.diary { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: var(--font-size-xs); }
+.diary small { color: var(--color-ink-subtle); }
+.diary__day { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; color: var(--color-ink-muted); }
+.diary__day--none { background: var(--color-bg); }
+.diary__day--note { background: var(--color-bg); box-shadow: inset 0 0 0 2px var(--color-phase-luteal); }
+.diary__day--1 { background: #F8DCE3; }
+.diary__day--2 { background: #EFACBC; color: var(--color-ink); }
+.diary__day--3 { background: #C42E55; color: #fff; }
+.diary__day--4 { background: #8E1B39; color: #fff; }
+.diary__day--today { outline: 2px solid var(--color-ink); outline-offset: -2px; font-weight: 700; }
+.diary__day--future { opacity: 0.35; }
+
+/* ── Period length bars ── */
+.bars { display: flex; justify-content: space-around; align-items: flex-end; gap: 2px; text-align: center; font-size: var(--font-size-xs); }
+.bars > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bars span { width: 22px; border-radius: 4px 4px 0 0; background: var(--color-accent-rose); }
+.bars small { color: var(--color-ink-subtle); white-space: nowrap; }
+
+/* ── Little wins ── */
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); text-align: center; font-size: var(--font-size-small); }
+.badges li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-bg); }
+.badges li.is-won { background: var(--color-phase-menstrual-bg); }
+.badges li:not(.is-won) img { filter: grayscale(1); opacity: 0.45; }
+.badges small { color: var(--color-ink-muted); font-size: var(--font-size-xs); }

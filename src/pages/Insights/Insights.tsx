@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { useCycleStore } from '@/stores/cycleStore';
 import { addDays, symptomTiming, today } from '@/services/CycleEngine';
+import { InsightCharts } from './InsightCharts';
 import './Insights.css';
 
 const statsContainerVariants: Variants = {
@@ -220,6 +221,7 @@ export function Insights() {
                 <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
                 <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Prediction confidence</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
               </div>
+              <InsightCharts />
               {upcoming.length > 0 && (
                 <motion.div variants={statItemVariants}>
                   <Card variant="outlined" padding="md">
