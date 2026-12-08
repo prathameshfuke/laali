@@ -70,6 +70,13 @@ body {
   position: relative;
 }
 
+/* iPhone home-screen app: with a translucent status bar, 100% and 100dvh stop
+   short of the screen by the status bar's height, leaving the bottom nav floating.
+   100vh is the full screen there. */
+@media (display-mode: standalone) {
+  html, body, #root, .app-shell { height: 100vh; }
+}
+
 .page-content {
   flex: 1;
   min-height: 0;
