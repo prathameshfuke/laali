@@ -255,3 +255,15 @@ textarea {
 }
 .tag-selector__chip { white-space: normal; text-align: left; }
 .home__user-info { min-width: 0; }
+
+/* iPhone: Safari zooms into fields under 16px, and fingers need 44px targets. */
+@media (pointer: coarse), (max-width: 480px) {
+  input, textarea, select { font-size: 16px !important; }
+  button.tag-selector__chip,
+  button.phase-badge,
+  button.home__summary-edit,
+  .insights-page__tabs button { min-height: 44px; }
+  button.home__summary-edit,
+  .today-page__header button,
+  .phase-guide__header button { min-height: 44px; min-width: 44px; }
+}
