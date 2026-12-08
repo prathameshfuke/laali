@@ -83,7 +83,7 @@ const PARTNER_TABS: Tab[] = [
 // ── Component ────────────────────────────────────────────────────────────────
 
 export function BottomNav() {
-  const { activeTab, setActiveTab } = useUIStore();
+  const { activeTab, setActiveTab, setSelectedDate } = useUIStore();
   const role = useCycleStore((s) => s.settings.role);
 
   const isPartnerView = role === 'partner' || activeTab === 'partner-home';
@@ -102,7 +102,11 @@ export function BottomNav() {
             aria-selected={isActive}
             aria-label={tab.label}
             className={`bottom-nav__tab ${isActive ? 'bottom-nav__tab--active' : ''} ${isFab ? 'bottom-nav__tab--log' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              // The + button always means today, not the last calendar day tapped.
+              if (tab.id === 'log') setSelectedDate(null);
+              setActiveTab(tab.id);
+            }}
           >
             {isFab ? (
               <motion.div

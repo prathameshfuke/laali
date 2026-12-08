@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCycleStore } from '@/stores/cycleStore';
+import { addDays, calculateInsights, today, SYMPTOM_CATEGORIES } from '@/services/CycleEngine';
 import { ExportService } from '@/services/ExportService';
 import { Button } from '@/components/ui/Button';
 import './DoctorReportModal.css';
@@ -17,7 +18,7 @@ interface DoctorReportModalProps {
 }
 
 export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
-  const { logs, cycles, settings } = useCycleStore();
+  const { logs: allLogs, cycles: allCycles, settings } = useCycleStore();
   const [timeframe, setTimeframe] = useState<'3_months' | '6_months' | '1_year' | 'all'>('6_months');
 
   if (!isOpen) return null;
@@ -28,20 +29,26 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
     }
   };
 
+  // Everything below covers the chosen timeframe only.
+  const days = { '3_months': 91, '6_months': 183, '1_year': 365, all: Infinity }[timeframe];
+  const cutoff = days === Infinity ? '' : addDays(today(), -days);
+  const logs = Object.fromEntries(Object.entries(allLogs).filter(([date]) => date >= cutoff));
+  const cycles = allCycles.filter((c) => c.startDate >= cutoff);
+  const insights = calculateInsights(cycles, logs);
   const totalLoggedDays = Object.keys(logs).length;
   const cycleCount = cycles.length;
-  const avgCycleLength = settings.cycleLength || 28;
-  const avgPeriodLength = settings.periodLength || 5;
+  const hasCycleLengths = cycles.some((c) => c.cycleLength !== undefined);
+  const avgCycleLength = hasCycleLengths ? insights.averageCycleLength : settings.cycleLength;
+  const avgPeriodLength = cycleCount ? insights.averagePeriodLength : settings.periodLength;
 
   const symptomCounts: Record<string, number> = {};
   const moodCounts: Record<string, number> = {};
 
   Object.values(logs).forEach((log) => {
-    (log.symptoms || []).forEach((sym) => {
-      symptomCounts[sym] = (symptomCounts[sym] || 0) + 1;
-    });
-    (log.moods || []).forEach((m) => {
-      moodCounts[m] = (moodCounts[m] || 0) + 1;
+    // Moods are logged as tags alongside symptoms; split them back out.
+    [...(log.symptoms || []), ...(log.moods || [])].forEach((tag) => {
+      const counts = (SYMPTOM_CATEGORIES.emotional as readonly string[]).includes(tag) ? moodCounts : symptomCounts;
+      counts[tag] = (counts[tag] || 0) + 1;
     });
   });
 
@@ -153,18 +160,18 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
                 <div className="report-metric-box">
                   <div className="metric-label">Average Cycle Length</div>
                   <div className="metric-value">{avgCycleLength} Days</div>
-                  <div className="metric-subtext">Baseline regularity parameter</div>
+                  <div className="metric-subtext">{hasCycleLengths ? 'From logged cycles' : 'Your estimate, not yet measured'}</div>
                 </div>
 
                 <div className="report-metric-box">
                   <div className="metric-label">Average Menses Duration</div>
                   <div className="metric-value">{avgPeriodLength} Days</div>
-                  <div className="metric-subtext">Bleeding duration</div>
+                  <div className="metric-subtext">{cycleCount ? 'From logged periods' : 'Your estimate, not yet measured'}</div>
                 </div>
 
                 <div className="report-metric-box">
                   <div className="metric-label">Recorded Cycles</div>
-                  <div className="metric-value">{cycleCount || 1}</div>
+                  <div className="metric-value">{cycleCount}</div>
                   <div className="metric-subtext">{totalLoggedDays} total logged days</div>
                 </div>
               </div>
@@ -223,7 +230,7 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
                 <p style={{ margin: 0, color: '#7A6E66' }}>
                   • Bring this report to your next gynecological consultation.
                   <br />
-                  • High symptom frequency or sudden cycle variations will be automatically highlighted above for medical evaluation.
+                  • Mention any recent change in cycle length, flow or symptoms.
                 </p>
               </div>
             </div>

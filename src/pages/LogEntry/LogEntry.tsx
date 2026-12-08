@@ -11,11 +11,11 @@ import { Button } from '@/components/ui/Button';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
-import { formatDisplayDate, today, type FlowIntensity } from '@/services/CycleEngine';
+import { ALL_SYMPTOMS, formatDisplayDate, today, type FlowIntensity } from '@/services/CycleEngine';
 import './LogEntry.css';
 
 export function LogEntry() {
-  const { logs, logDay, settings } = useCycleStore();
+  const { logs, logDay, deleteLog, settings } = useCycleStore();
   const { selectedDate, setActiveTab, triggerPetalBurst, showPetalBurst } = useUIStore();
 
   const dateStr = selectedDate || today();
@@ -24,7 +24,10 @@ export function LogEntry() {
   const [flow, setFlow] = useState<FlowIntensity | undefined>(existingLog?.flow);
   const [symptoms, setSymptoms] = useState<string[]>(existingLog?.symptoms || []);
   const [notes, setNotes] = useState(existingLog?.notes || '');
-  const [customTags, setCustomTags] = useState<string[]>([]);
+  const [addedTags, setAddedTags] = useState<string[]>([]);
+  // Custom tags from earlier entries stay available (they used to vanish).
+  const customTags = [...new Set([...Object.values(logs).flatMap((l) => l.symptoms ?? []), ...addedTags])]
+    .filter((tag) => !(ALL_SYMPTOMS as string[]).includes(tag));
   const [saved, setSaved] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(settings.advancedTracking);
   const [bbt, setBbt] = useState<string>(existingLog?.bbt?.toString() || '');
@@ -38,19 +41,31 @@ export function LogEntry() {
     setNotes(log?.notes || '');
     setBbt(log?.bbt?.toString() || '');
     setCervicalMucus(log?.cervicalMucus || '');
-    setSaved(false);
-  }, [dateStr, logs]);
+  }, [dateStr, existingLog]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Only a date change hides the "Logged!" screen; saving used to hide it at once.
+  useEffect(() => setSaved(false), [dateStr]);
+
+  const isFuture = dateStr > today();
+  const isEmpty = !flow && symptoms.length === 0 && !notes.trim() && !bbt && !cervicalMucus;
+  // The database stores temperatures below 100, and body temperature has a narrow range anyway.
+  const [bbtMin, bbtMax] = settings.tempUnit === 'C' ? [34, 42] : [93, 99.9];
+  const bbtInvalid = bbt !== '' && !(Number(bbt) >= bbtMin && Number(bbt) <= bbtMax) && Number(bbt) !== existingLog?.bbt;
 
   const handleSave = () => {
-    logDay(dateStr, {
-      date: dateStr,
-      flow,
-      symptoms: symptoms.length > 0 ? symptoms : undefined,
-      moods: undefined, // Moods are part of symptoms in this implementation
-      notes: notes.trim() || undefined,
-      bbt: bbt ? parseFloat(bbt) : undefined,
-      cervicalMucus: cervicalMucus || undefined,
-    });
+    if (isEmpty) {
+      deleteLog(dateStr);
+    } else {
+      logDay(dateStr, {
+        date: dateStr,
+        flow,
+        symptoms: symptoms.length > 0 ? symptoms : undefined,
+        moods: existingLog?.moods,
+        notes: notes.trim() || undefined,
+        bbt: bbt ? parseFloat(bbt) : undefined,
+        cervicalMucus: cervicalMucus || undefined,
+      });
+    }
 
     setSaved(true);
     triggerPetalBurst();
@@ -142,7 +157,7 @@ export function LogEntry() {
               selectedTags={symptoms}
               onChange={setSymptoms}
               customTags={customTags}
-              onAddCustomTag={(tag) => setCustomTags(prev => [...prev, tag])}
+              onAddCustomTag={(tag) => setAddedTags(prev => [...prev, tag])}
             />
           </div>
 
@@ -192,7 +207,10 @@ export function LogEntry() {
                 </label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="0.01"
+                  min={bbtMin}
+                  max={bbtMax}
+                  inputMode="decimal"
                   value={bbt}
                   onChange={(e) => setBbt(e.target.value)}
                   placeholder={settings.tempUnit === 'C' ? '36.5' : '97.7'}
@@ -218,6 +236,9 @@ export function LogEntry() {
             </motion.div>
           )}
 
+          {isFuture && <p className="text-muted">This day hasn't happened yet. You can log it once it does.</p>}
+          {bbtInvalid && <p className="text-muted">Temperature should be between {bbtMin} and {bbtMax}.</p>}
+
           {/* Save Button */}
           <div className="log-entry__actions">
             <Button
@@ -225,9 +246,9 @@ export function LogEntry() {
               size="lg"
               fullWidth
               onClick={handleSave}
-              disabled={!flow && symptoms.length === 0 && !notes.trim()}
+              disabled={isFuture || bbtInvalid || (isEmpty && !existingLog)}
             >
-              {existingLog ? 'Update Entry' : 'Save Entry'}
+              {existingLog ? (isEmpty ? 'Remove Entry' : 'Update Entry') : 'Save Entry'}
             </Button>
           </div>
         </motion.div>

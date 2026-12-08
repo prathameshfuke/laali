@@ -26,6 +26,7 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
   const [fetchingProfile, setFetchingProfile] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [paired, setPaired] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -36,6 +37,12 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
     if (!user?.id) return; // wait until Clerk user is ready
 
     setFetchingProfile(true);
+
+    supabase
+      .from('couple_pairings')
+      .select('status')
+      .or(`partner_id.eq.${user.id},user_id.eq.${user.id}`)
+      .then(({ data }) => setPaired(Boolean(data?.some((row) => row.status === 'paired'))));
 
     getPairingProfile(supabase, user.id, storeRole || 'primary')
       .then((data) => {
@@ -80,6 +87,16 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
     }
   };
 
+  const disconnect = async () => {
+    if (!window.confirm('Disconnect from your partner? They will stop seeing your updates.')) return;
+    setLoading(true);
+    setError(null);
+    const { error: unpairError } = await supabase.rpc('unpair');
+    setLoading(false);
+    if (unpairError) setError("Couldn't disconnect. Please try again.");
+    else setPaired(false);
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setLoading(true);
@@ -93,6 +110,7 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
     localStorage.setItem('laali_paired_partner_name', result.partnerName || 'Partner');
     localStorage.setItem('laali_partner_code', code.trim().toUpperCase());
     setStatus(result.message);
+    setPaired(true);
   };
 
   return (
@@ -132,6 +150,16 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
           ) : fetchingProfile ? (
             <div className="couple-code-box">
               <div className="couple-code-label">Loading pairing info…</div>
+            </div>
+          ) : paired ? (
+            <div className="couple-code-box">
+              <div className="couple-code-label">You're connected</div>
+              <p className="couple-code-help">
+                {isPrimary ? 'Your partner can see your current phase.' : "Your partner's updates are on your dashboard."}
+              </p>
+              <div className="couple-code-actions">
+                <Button size="sm" variant="ghost" loading={loading} onClick={disconnect}>Disconnect</Button>
+              </div>
             </div>
           ) : isPrimary ? (
             <div className="couple-code-box">

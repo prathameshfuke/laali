@@ -45,6 +45,7 @@ export interface PhaseInfo {
   phaseName: string;
   phaseDescription: string;
   daysUntilNextPeriod: number;
+  daysLate: number;        // Days past the predicted start with nothing logged
   mascotState: MascotState;
 }
 
@@ -296,7 +297,8 @@ function standardDeviation(values: number[]): number {
 export function generatePrediction(
   cycles: CyclePeriod[],
   priorCycleLength = 28,
-  logs: Record<string, DayLog> = {}
+  logs: Record<string, DayLog> = {},
+  priorPeriodLength = 5
 ): Prediction | null {
   if (cycles.length === 0) return null;
 
@@ -308,8 +310,12 @@ export function generatePrediction(
   const { mean, sd } = n > 0 ? weightedStats(lengths) : { mean: prior, sd: DEFAULT_SD };
   const predictedCycleLength = Math.round((n * mean + PRIOR_STRENGTH * prior) / (n + PRIOR_STRENGTH));
 
-  const recentPeriods = cycles.slice(-6).map(c => c.periodLength).filter(l => l >= 1 && l <= 10);
-  const predictedPeriodLength = recentPeriods.length ? Math.round(median(recentPeriods)) : 5;
+  // The latest period may still be in progress (1 day logged so far), so it
+  // only counts once there's another period after it.
+  const recentPeriods = cycles.slice(0, -1).slice(-6).map(c => c.periodLength).filter(l => l >= 1 && l <= 10);
+  const predictedPeriodLength = recentPeriods.length
+    ? Math.round(median(recentPeriods))
+    : Math.max(priorPeriodLength, cycles[cycles.length - 1].periodLength);
 
   // Confidence: high when cycles are consistent AND we have enough of them.
   const consistency = Math.max(0, 1 - sd / 7);
@@ -359,6 +365,7 @@ export function getCurrentPhase(
       phaseName: 'Getting Started',
       phaseDescription: 'Log your first period to start tracking!',
       daysUntilNextPeriod: 0,
+      daysLate: 0,
       mascotState: 'neutral',
     };
   }
@@ -366,11 +373,12 @@ export function getCurrentPhase(
   const lastCycle = cycles[cycles.length - 1];
   const dayInCycle = daysBetween(lastCycle.startDate, currentDate) + 1;
   const cycleLength = prediction?.predictedCycleLength || 28;
-  const periodLength = lastCycle.periodLength;
+  const periodLength = Math.max(lastCycle.periodLength, prediction?.predictedPeriodLength ?? 0);
 
   // Phase boundaries
   const menstrualEnd = periodLength;
-  const ovulationDay = cycleLength - (prediction?.lutealLength ?? 14);
+  // Day 1 is the first day of the period, so the next period is day length+1.
+  const ovulationDay = cycleLength + 1 - (prediction?.lutealLength ?? 14);
   const follicularEnd = ovulationDay - 1;
   const ovulationEnd = ovulationDay + 1;
 
@@ -406,7 +414,12 @@ export function getCurrentPhase(
     mascotState = 'tired';
   }
 
-  const daysUntilNextPeriod = Math.max(0, cycleLength - dayInCycle);
+  const daysUntilNextPeriod = Math.max(0, cycleLength + 1 - dayInCycle);
+  const daysLate = Math.max(0, dayInCycle - cycleLength - 1);
+  if (daysLate > 0) {
+    phaseName = 'Period may be late';
+    phaseDescription = 'Log your period when it starts to update predictions.';
+  }
 
   return {
     phase,
@@ -415,6 +428,7 @@ export function getCurrentPhase(
     phaseName,
     phaseDescription,
     daysUntilNextPeriod,
+    daysLate,
     mascotState,
   };
 }
@@ -460,7 +474,8 @@ export function calculateInsights(
   const regularityScore = recentLengths.length >= 2 ? Math.max(0, Math.round(100 - recentDeviation * 12)) : 0;
   const regularityLabel = recentLengths.length < 6 ? 'Building history' : recentDeviation <= 2 ? 'Very regular' : recentDeviation <= 5 ? 'Somewhat regular' : 'Irregular';
   const latestCycle = cycles[cycles.length - 1];
-  const averageCycleLength = cycleLengths.length ? Math.round(cycleLengths.reduce((a, b) => a + b, 0) / cycleLengths.length) : 28;
+  const usual = filterCycleOutliers(cycleLengths);
+  const averageCycleLength = usual.length ? Math.round(usual.reduce((a, b) => a + b, 0) / usual.length) : 28;
   const currentCycleDeviation = latestCycle ? daysBetween(latestCycle.startDate, today()) + 1 - averageCycleLength : null;
   const weeklyDaysLogged = Array.from({ length: 7 }, (_, i) => logs[addDays(today(), -i)] ? 1 : 0).reduce<number>((a, b) => a + b, 0);
 

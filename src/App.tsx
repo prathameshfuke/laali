@@ -3,7 +3,7 @@
    Auth-gated & Supabase Cloud DB Synced
    =========================== */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useUser, AuthenticateWithRedirectCallback } from '@clerk/react';
 import { useSupabaseClient } from '@/hooks/useSupabaseClient';
@@ -26,7 +26,6 @@ import { CouplePairingModal } from '@/components/CouplePairing/CouplePairingModa
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
 import { Button } from '@/components/ui/Button';
-import type { DayLog } from '@/services/CycleEngine';
 
 // Retry a Supabase read a few times with a per-attempt timeout, so a cold
 // start or a slow token refresh doesn't look like "no data".
@@ -144,8 +143,8 @@ export default function App() {
   const [dbProfileLoading, setDbProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
-  // Last log state known to be in the cloud (see the log sync effect).
-  const syncedLogs = useRef<Record<string, DayLog>>({});
+  // Bumped when the app comes back online or to the foreground, to retry uploads.
+  const [syncTick, setSyncTick] = useState(0);
 
   // Detect if browser is on the SSO callback path Clerk redirects back to
   const isClerkCallback = typeof window !== 'undefined' && (
@@ -223,20 +222,22 @@ export default function App() {
         if (!cancelled) setDbProfileLoading(false);
       });
 
-    // 2. Logs: merge remote over local. Local-only entries (logged offline or
-    // whose upload failed) are kept and re-uploaded by the sync effect below.
+    // 2. Logs: the cloud wins, except for days changed here that haven't
+    // uploaded yet (offline edits and deletions used to be overwritten).
     Promise.all([
       withRetry(() => SupabaseSyncService.fetchCycleLogs(supabase, uid)),
       SupabaseSyncService.fetchImportedCycles(supabase, uid),
     ])
       .then(([remoteLogs, remoteImported]) => {
         if (cancelled) return;
-        // These came from the cloud, so the sync effect needn't upload them again.
-        syncedLogs.current = { ...syncedLogs.current, ...remoteLogs };
-        useCycleStore.setState((state) => ({
-          logs: { ...state.logs, ...remoteLogs },
-          importedCycles: remoteImported.length ? remoteImported : state.importedCycles,
-        }));
+        useCycleStore.setState((state) => {
+          const logs = { ...state.logs };
+          const pending = { ...state.pending };
+          // Days only this device has were never uploaded: queue them.
+          for (const date of Object.keys(logs)) if (!(date in remoteLogs)) pending[date] = true;
+          for (const [date, log] of Object.entries(remoteLogs)) if (!pending[date]) logs[date] = log;
+          return { logs, pending, importedCycles: remoteImported.length ? remoteImported : state.importedCycles };
+        });
         recalculate();
       })
       .catch((err) => console.warn('Keeping local logs; Supabase fetch failed:', err));
@@ -254,20 +255,39 @@ export default function App() {
     }
   }, [settings, isSignedIn, user?.id, supabase, dbProfileLoading]);
 
-  // Auto-sync logs: upload only entries that changed and delete removed ones
-  // (previously every log was re-uploaded on every edit and deletions never
-  // reached the cloud, so deleted days came back on the next sign-in).
+  // Auto-sync logs: upload the days in `pending` and only clear each one once
+  // the server has accepted it, so a failed upload is retried later.
   useEffect(() => {
     if (!isSignedIn || !user?.id || !settings.onboardingComplete) return;
-    const prev = syncedLogs.current;
-    for (const [date, log] of Object.entries(logs)) {
-      if (prev[date] !== log) SupabaseSyncService.syncCycleLog(supabase, user.id, date, log);
+    const { logs: current, pending: queued } = useCycleStore.getState();
+    for (const date of Object.keys(queued)) {
+      const log = current[date];
+      SupabaseSyncService.syncCycleLog(supabase, user.id, date, log ?? null).then((ok) => {
+        // Edited again while uploading? Leave it queued for the newer upload.
+        if (!ok || useCycleStore.getState().logs[date] !== log) return;
+        useCycleStore.setState((state) => {
+          const pending = { ...state.pending };
+          delete pending[date];
+          return { pending };
+        });
+      });
     }
-    for (const date of Object.keys(prev)) {
-      if (!(date in logs)) SupabaseSyncService.syncCycleLog(supabase, user.id, date, null);
-    }
-    syncedLogs.current = logs;
-  }, [logs, isSignedIn, user?.id, supabase, settings.onboardingComplete]);
+  }, [logs, isSignedIn, user?.id, supabase, settings.onboardingComplete, syncTick]);
+
+  // A PWA stays open for days: refresh "today" and retry uploads on return.
+  useEffect(() => {
+    const resume = () => {
+      if (document.visibilityState === 'hidden') return;
+      recalculate();
+      setSyncTick((t) => t + 1);
+    };
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [recalculate]);
 
   // Share a small snapshot with a paired partner (phase only; never raw logs).
   // Kept out of syncUserProfile so a database without the shared_snapshot
@@ -298,11 +318,11 @@ export default function App() {
     recalculate();
   }, [recalculate]);
 
-  // Set default tab for partner role
+  // Keep the tab matching the role (it outlives sign-out / account switches).
   useEffect(() => {
-    if (_hydrated && settings.role === 'partner' && activeTab === 'home') {
-      setActiveTab('partner-home');
-    }
+    if (!_hydrated) return;
+    if (settings.role === 'partner' && activeTab === 'home') setActiveTab('partner-home');
+    if (settings.role === 'primary' && activeTab === 'partner-home') setActiveTab('home');
   }, [_hydrated, settings.role, activeTab, setActiveTab]);
 
   // Apply reduce motion setting
@@ -332,7 +352,9 @@ export default function App() {
 
   // ── Gate 1: Loading (Wait for Clerk loading, store hydration & DB profile fetch) ──
   const isClerkLoading = !isLoaded;
-  const isProfileLoading = Boolean(isSignedIn && dbProfileLoading);
+  // With data already on this device, show it now and let the fetch finish
+  // behind (it left a weak connection staring at the splash).
+  const isProfileLoading = Boolean(isSignedIn && dbProfileLoading && !settings.onboardingComplete);
   if (isClerkLoading || !_hydrated || isProfileLoading) {
     return <LoadingSplash />;
   }

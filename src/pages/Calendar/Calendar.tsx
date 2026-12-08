@@ -12,6 +12,7 @@ import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
 import {
   getCalendarGrid,
+  daysBetween,
   formatMonthYear,
   formatDate,
   today as getToday,
@@ -97,14 +98,14 @@ export function Calendar() {
   // Check if a date falls in the predicted period or fertile window
   const getPredictionStyle = (dateStr: string) => {
     if (!prediction) return null;
+    if (dateStr === prediction.ovulationDate) {
+      return 'predicted-ovulation';
+    }
     if (dateStr >= prediction.nextPeriodStart && dateStr <= prediction.nextPeriodEnd) {
       return 'predicted-period';
     }
     if (dateStr >= prediction.fertileWindowStart && dateStr <= prediction.fertileWindowEnd) {
       return 'predicted-fertile';
-    }
-    if (dateStr === prediction.ovulationDate) {
-      return 'predicted-ovulation';
     }
     return null;
   };
@@ -250,8 +251,8 @@ export function Calendar() {
                     <span className="calendar-page__cycle-index">Cycle {cycles.length - index}</span>
                     <h2>{new Date(cycle.startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</h2>
                     <div className="calendar-page__cycle-orbit">
-                      <strong>{cycle.cycleLength || settingsCycleLength(cycle, 28)}</strong>
-                      <span>days</span>
+                      <strong>{cycle.cycleLength ?? daysBetween(cycle.startDate, todayStr) + 1}</strong>
+                      <span>{cycle.cycleLength ? 'days' : 'days so far'}</span>
                     </div>
                     <p>{cycle.periodLength} days of flow · {index === 0 ? 'your latest chapter' : 'a recorded rhythm'}</p>
                   </motion.article>
@@ -298,10 +299,6 @@ export function Calendar() {
       </AnimatePresence>
     </div>
   );
-}
-
-function settingsCycleLength(cycle: { cycleLength?: number }, fallback: number) {
-  return cycle.cycleLength || fallback;
 }
 
 function EmptyHistory() {

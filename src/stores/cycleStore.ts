@@ -42,6 +42,7 @@ interface CycleState {
   // Data
   logs: Record<string, DayLog>;
   importedCycles: CyclePeriod[];   // Manually imported history
+  pending: Record<string, true>;   // Dates changed here that the cloud doesn't have yet
 
   // Settings
   settings: UserSettings;
@@ -87,6 +88,7 @@ const defaultPhase: PhaseInfo = {
   phaseName: 'Getting Started',
   phaseDescription: 'Log your first period to start tracking!',
   daysUntilNextPeriod: 0,
+  daysLate: 0,
   mascotState: 'neutral',
 };
 
@@ -112,6 +114,7 @@ export const useCycleStore = create<CycleState>()(
       // Initial state
       logs: {},
       importedCycles: [],
+      pending: {},
       settings: { ...defaultSettings },
       cycles: [],
       prediction: null,
@@ -123,6 +126,7 @@ export const useCycleStore = create<CycleState>()(
       logDay: (date: string, log: DayLog) => {
         set(state => ({
           logs: { ...state.logs, [date]: { ...log, date } },
+          pending: { ...state.pending, [date]: true },
         }));
         get().recalculate();
       },
@@ -133,6 +137,7 @@ export const useCycleStore = create<CycleState>()(
           const existing = state.logs[date] || { date };
           return {
             logs: { ...state.logs, [date]: { ...existing, ...updates } },
+            pending: { ...state.pending, [date]: true },
           };
         });
         get().recalculate();
@@ -143,7 +148,7 @@ export const useCycleStore = create<CycleState>()(
         set(state => {
           const newLogs = { ...state.logs };
           delete newLogs[date];
-          return { logs: newLogs };
+          return { logs: newLogs, pending: { ...state.pending, [date]: true } };
         });
         get().recalculate();
       },
@@ -152,11 +157,13 @@ export const useCycleStore = create<CycleState>()(
       importHistory: (cycles: CyclePeriod[]) => {
         set(state => {
           const newLogs = { ...state.logs };
+          const pending = { ...state.pending };
           cycles.forEach(cycle => {
             for (let i = 0; i < cycle.periodLength; i++) {
               // Local-date math (toISOString is UTC and can shift the day across DST).
               const dateStr = addDays(cycle.startDate, i);
               if (!newLogs[dateStr]) {
+                pending[dateStr] = true;
                 newLogs[dateStr] = {
                   date: dateStr,
                   flow: i === 0 || i === cycle.periodLength - 1 ? 'light' : 'medium',
@@ -168,6 +175,7 @@ export const useCycleStore = create<CycleState>()(
           return {
             importedCycles: [...state.importedCycles, ...cycles],
             logs: newLogs,
+            pending,
           };
         });
         get().recalculate();
@@ -178,6 +186,7 @@ export const useCycleStore = create<CycleState>()(
         set(state => ({
           settings: { ...state.settings, ...updates },
         }));
+        if ('cycleLength' in updates || 'periodLength' in updates) get().recalculate();
       },
 
       // Set authentication state
@@ -191,7 +200,7 @@ export const useCycleStore = create<CycleState>()(
       recalculate: () => {
         const state = get();
         const cycles = detectCycles(state.logs);
-        const prediction = generatePrediction(cycles, state.settings.cycleLength, state.logs);
+        const prediction = generatePrediction(cycles, state.settings.cycleLength, state.logs, state.settings.periodLength);
         const phaseInfo = getCurrentPhase(cycles, prediction, today());
         const insights = calculateInsights(cycles, state.logs);
 
@@ -212,6 +221,7 @@ export const useCycleStore = create<CycleState>()(
         set({
           logs: {},
           importedCycles: [],
+          pending: {},
           settings: { ...defaultSettings },
           cycles: [],
           prediction: null,
@@ -226,6 +236,7 @@ export const useCycleStore = create<CycleState>()(
       partialize: (state) => ({
         logs: state.logs,
         importedCycles: state.importedCycles,
+        pending: state.pending,
         settings: state.settings,
       }),
       onRehydrateStorage: () => {
