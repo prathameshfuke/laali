@@ -555,7 +555,7 @@ export function Onboarding() {
               <Button variant="ghost" onClick={() => setStep(0)}>Back</Button>
               <Button variant="ghost" onClick={handleCompletePartner}>Skip for now</Button>
               <Button variant="primary" onClick={handleCompletePartner}>
-                Connect & Start
+                Start
               </Button>
             </div>
           </motion.div>

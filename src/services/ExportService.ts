@@ -50,14 +50,15 @@ export const ExportService = {
         log.flow || '',
         (log.symptoms || []).join('; '),
         (log.moods || []).join('; '),
-        (log.notes || '').replace(/"/g, '""'), // Escape quotes
+        log.notes || '',
         log.bbt?.toString() || '',
         log.cervicalMucus || '',
       ]);
 
     const csvContent = [
       headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(',')),
+      // Quote every cell; the leading ' stops spreadsheets running text as a formula.
+      ...rows.map(row => row.map(cell => `"${cell.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`).join(',')),
     ].join('\n');
 
     const date = new Date().toISOString().slice(0, 10);

@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, detectCycles, filterCycleOutliers, generatePrediction, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -58,3 +58,23 @@ assert.deepEqual(filterCycleOutliers([30, 31, 60, 29, 30]), [30, 31, 29, 30]);
 }
 
 console.log('cycle engine checks passed');
+
+// Day counting: next period is day length+1; after that it's late, not "period day".
+{
+  const logs = periodLogs(startsEvery('2026-01-01', [28, 28]));
+  const cycles = detectCycles(logs);
+  const p = generatePrediction(cycles, 28, logs)!;
+  assert.equal(getCurrentPhase(cycles, p, p.ovulationDate).phase, 'ovulation');
+  assert.equal(getCurrentPhase(cycles, p, addDays(p.nextPeriodStart, -1)).daysUntilNextPeriod, 1);
+  assert.equal(getCurrentPhase(cycles, p, addDays(p.nextPeriodStart, 3)).daysLate, 3);
+}
+
+// Day 1 of a first-ever period: use the onboarding period length, not "1 day".
+{
+  const logs = periodLogs(['2026-06-01'], 1);
+  const cycles = detectCycles(logs);
+  const p = generatePrediction(cycles, 28, logs, 5)!;
+  assert.equal(p.predictedPeriodLength, 5);
+  assert.equal(getCurrentPhase(cycles, p, '2026-06-03').phase, 'menstrual');
+}
+console.log('day-count checks passed');

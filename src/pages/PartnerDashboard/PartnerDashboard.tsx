@@ -55,7 +55,7 @@ const CARE_TIPS: Record<string, string[]> = {
   ],
   follicular: [
     'Energy is rising — great time for plans together.',
-    'She may feel more social and adventurous.',
+    'They may feel more social and adventurous.',
     'Support creative or new activities today.',
   ],
   ovulation: [
@@ -104,6 +104,14 @@ export function PartnerDashboard() {
   const [partnerName, setPartnerName] = useState('');
   const [isPaired, setIsPaired] = useState(false);
 
+  // Refetch when the app comes back to the foreground.
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === 'visible' && setRefresh((n) => n + 1);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
   useEffect(() => {
     if (!user?.id) return;
     supabase
@@ -111,7 +119,8 @@ export function PartnerDashboard() {
       .select('pair_code, status, user_id, partner_id')
       .or(`partner_id.eq.${user.id},user_id.eq.${user.id}`)
       .maybeSingle()
-      .then(async ({ data }) => {
+      .then(async ({ data, error }) => {
+        if (error) return; // keep what's on screen rather than claim "not paired"
         if (data && data.status === 'paired') {
           const primaryUserId = data.user_id;
           // select('*') so this still works before the shared_snapshot column exists.
@@ -128,7 +137,7 @@ export function PartnerDashboard() {
           setIsPaired(false);
         }
       });
-  }, [user?.id, supabase]);
+  }, [user?.id, supabase, refresh]);
 
   const [snapshot, setSnapshot] = useState<SharedSnapshot | null>(null);
   const sharedPhase = snapshot?.phase ?? null;
@@ -206,8 +215,8 @@ export function PartnerDashboard() {
                 <div className="partner-dashboard__phase-pending">
                   <MascotDisplay state="neutral" size="sm" />
                   <p className="partner-dashboard__pending-text">
-                    Waiting for {partnerName} to log a period. Their phase will
-                    show up here once they do.
+                    Nothing shared yet. {partnerName}'s phase shows up here once
+                    they log a period and have sharing turned on.
                   </p>
                 </div>
               )}

@@ -32,7 +32,7 @@ const statItemVariants: Variants = {
 };
 
 export function Insights() {
-  const { cycles, insights } = useCycleStore();
+  const { cycles, insights, prediction, phaseInfo } = useCycleStore();
   const [view, setView] = useState<'insights' | 'learn'>('insights');
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -207,8 +207,8 @@ export function Insights() {
               </motion.div>
 
               <div className="insights-page__stats insights-page__stats--insight-cards">
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : `${Math.abs(insights.currentCycleDeviation)} day${Math.abs(insights.currentCycleDeviation) === 1 ? '' : 's'} ${insights.currentCycleDeviation >= 0 ? 'longer' : 'shorter'}`}</strong><p className="text-muted">than your usual cycle so far</p></Card></motion.div>
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Ovulation confidence</span><strong className="insights-page__insight-value">{Math.round((insights.regularityScore || 45))}%</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Prediction confidence</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
               </div>
               <MascotDisplay state="neutral" size="lg" showLabel={false} />
               <h2>Not enough data yet</h2>
@@ -234,8 +234,8 @@ export function Insights() {
                 </Card>
               </motion.div>
               <div className="insights-page__stats insights-page__stats--insight-cards">
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : `${Math.abs(insights.currentCycleDeviation)} day${Math.abs(insights.currentCycleDeviation) === 1 ? '' : 's'} ${insights.currentCycleDeviation >= 0 ? 'longer' : 'shorter'}`}</strong><p className="text-muted">than your usual cycle so far</p></Card></motion.div>
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Ovulation confidence</span><strong className="insights-page__insight-value">{Math.round((insights.regularityScore || 45))}%</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Prediction confidence</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
               </div>
               {/* Stats grid */}
               <div className="insights-page__stats">

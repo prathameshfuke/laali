@@ -111,6 +111,7 @@ export function Home() {
           phase={phaseInfo.phase}
           prediction={prediction}
           daysUntilNextPeriod={phaseInfo.daysUntilNextPeriod}
+          daysLate={phaseInfo.daysLate}
           onLogClick={handleLogClick}
         />
       </motion.div>

@@ -16,6 +16,7 @@ interface CycleRingProps {
   phase: CyclePhase;
   prediction: Prediction | null;
   daysUntilNextPeriod: number;
+  daysLate: number;
   onLogClick: () => void;
 }
 
@@ -34,6 +35,7 @@ export function CycleRing({
   phase,
   prediction,
   daysUntilNextPeriod,
+  daysLate,
   onLogClick,
 }: CycleRingProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -108,7 +110,7 @@ export function CycleRing({
     };
 
     const menstrualEnd = Math.min(periodLength, safeCycleLength);
-    const ovulationDay = Math.max(menstrualEnd + 1, safeCycleLength - luteal);
+    const ovulationDay = Math.max(menstrualEnd + 1, safeCycleLength + 1 - luteal);
     const follicularEnd = Math.max(menstrualEnd, ovulationDay - 1);
     const ovulationEnd = Math.min(safeCycleLength, ovulationDay + 1);
     const phaseSegments: Array<{ phase: CyclePhase; from: number; to: number }> = [
@@ -150,8 +152,8 @@ export function CycleRing({
     blendBoundary(ovulationEnd / safeCycleLength, phaseColors.ovulation, phaseColors.luteal);
 
     // ── Fertile Window Arc Highlight ──
-    const fertileStartDay = Math.max(1, (safeCycleLength - luteal) - 5);
-    const fertileEndDay = Math.min(safeCycleLength, (safeCycleLength - luteal) + 1);
+    const fertileStartDay = Math.max(1, (safeCycleLength + 1 - luteal) - 5);
+    const fertileEndDay = Math.min(safeCycleLength, (safeCycleLength + 1 - luteal) + 1);
 
     const fertileStartFrac = (fertileStartDay - 1) / safeCycleLength;
     const fertileEndFrac = Math.min(fertileEndDay / safeCycleLength, elapsedFrac);
@@ -303,7 +305,7 @@ export function CycleRing({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.3, type: 'spring', stiffness: 220 }}
         >
-          {daysUntilNextPeriod > 0 ? (
+          {daysUntilNextPeriod > 0 && phase !== 'menstrual' ? (
             <>
               <span className="cycle-ring__countdown-label">Next period in</span>
               <span className="cycle-ring__countdown-number text-hero">
@@ -312,6 +314,14 @@ export function CycleRing({
               <span className="cycle-ring__countdown-unit">
                 {daysUntilNextPeriod === 1 ? 'day' : 'days'}
               </span>
+            </>
+          ) : phase !== 'menstrual' ? (
+            <>
+              <span className="cycle-ring__countdown-label">{daysLate > 0 ? 'Period late by' : 'Period due'}</span>
+              <span className="cycle-ring__countdown-number text-hero">
+                {daysLate > 0 ? daysLate : 'Today'}
+              </span>
+              {daysLate > 0 && <span className="cycle-ring__countdown-unit">{daysLate === 1 ? 'day' : 'days'}</span>}
             </>
           ) : (
             <>

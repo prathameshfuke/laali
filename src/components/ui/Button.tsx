@@ -26,11 +26,11 @@ export function Button({
   onClick,
   ...props
 }: ButtonProps) {
-  const tap = () => {
+  const tap = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!disabled && !loading && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate(8);
     }
-    onClick?.({} as any);
+    onClick?.(event);
   };
   return (
     <motion.button

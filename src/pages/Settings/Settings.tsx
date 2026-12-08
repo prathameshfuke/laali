@@ -50,6 +50,7 @@ export function Settings() {
   const [showDoctorReport, setShowDoctorReport] = useState(false);
   const [showCouplePairing, setShowCouplePairing] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteError, setDeleteError] = useState('');
 
   const triggerHaptic = () => {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -71,7 +72,10 @@ export function Settings() {
     if (deleteConfirmText.toLowerCase() === 'delete') {
       triggerHaptic();
       // Delete the cloud copy too; otherwise everything came back on next sign-in.
-      if (user?.id) await SupabaseSyncService.deleteAllUserData(supabase, user.id);
+      if (user?.id && !(await SupabaseSyncService.deleteAllUserData(supabase, user.id))) {
+        setDeleteError("Couldn't delete your cloud data. Check your connection and try again.");
+        return;
+      }
       deleteAllData();
       setShowDeleteConfirm(false);
       setDeleteConfirmText('');
@@ -222,7 +226,7 @@ export function Settings() {
           <div className="settings-page__data-stats">
             <span>{Object.keys(logs).length} days logged</span>
             <span>•</span>
-            <span>{cycles.length} cycles detected</span>
+            <span>{cycles.length} {cycles.length === 1 ? 'cycle' : 'cycles'} detected</span>
           </div>
 
           <div className="settings-page__actions">
@@ -299,6 +303,7 @@ export function Settings() {
           <p className="text-muted" style={{ fontSize: 'var(--font-size-small)' }}>
             Type "delete" to confirm:
           </p>
+          {deleteError && <p role="alert">{deleteError}</p>}
           <input
             type="text"
             value={deleteConfirmText}
@@ -341,20 +346,30 @@ export function Settings() {
             <li>Your app preferences</li>
           </ul>
 
+          <h3>Where it lives</h3>
+          <p>
+            A copy stays on this device and one is stored in your account (database by Supabase,
+            sign-in by Clerk), so it follows you between devices.
+          </p>
+
+          <h3>Partner sharing</h3>
+          <p>
+            A paired partner sees your name, current phase, cycle day and next expected period.
+            They never see your logs or notes. You can turn sharing off or disconnect at any time.
+          </p>
+
           <h3>What we do not do</h3>
           <ul className="settings-page__no-list">
-            <li>Send data to any server</li>
-            <li>Track your usage</li>
+            <li>Sell your data</li>
             <li>Show ads</li>
-            <li>Share data with third parties</li>
+            <li>Track you for advertising</li>
             <li>Use your data for AI training</li>
           </ul>
 
           <h3>Your rights</h3>
           <p>
-            You can export all your data at any time (JSON or CSV), and delete everything
-            with a single tap. When you delete, your data is permanently removed because we
-            never had a copy on any server.
+            You can export all your data at any time (JSON or CSV). "Delete All Data" removes it
+            from this device and from your cloud account.
           </p>
         </div>
       </BottomSheet>
