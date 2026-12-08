@@ -21,27 +21,13 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 }
 
 /**
- * Creates a Supabase client configured to include Clerk's JWT in the Authorization header.
- * Compatible with Supabase's native Clerk Third Party Auth & RLS policies:
- * using (user_id = (auth.jwt() ->> 'sub'))
+ * Supabase client authenticated with the Clerk session token via Supabase's
+ * native Clerk third-party auth (the "supabase" JWT template is deprecated).
+ * RLS policies read the Clerk user id from auth.jwt() ->> 'sub'.
  */
 export function createClerkSupabaseClient(getToken: () => Promise<string | null>): SupabaseClient {
   return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: {
-      fetch: async (url: string | URL | Request, options: RequestInit = {}) => {
-        try {
-          const token = await getToken();
-          const headers = new Headers(options.headers);
-          if (token) {
-            headers.set('Authorization', `Bearer ${token}`);
-          }
-          return fetch(url, { ...options, headers });
-        } catch (error) {
-          console.warn('Failed to retrieve Clerk auth token for Supabase request:', error);
-          return fetch(url, options);
-        }
-      },
-    },
+    accessToken: async () => (await getToken()) ?? null,
   });
 }
 

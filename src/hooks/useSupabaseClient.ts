@@ -3,7 +3,7 @@
    Hooks into Clerk's useAuth() to provide an authenticated Supabase client
    =========================== */
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useRef } from 'react';
 import { useAuth } from '@clerk/react';
 import { createClerkSupabaseClient } from '@/services/supabaseClient';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -15,23 +15,15 @@ export function useSupabaseClient(): {
 } {
   const { getToken: clerkGetToken, isSignedIn } = useAuth();
   
-  const getToken = useCallback(
-    async () => {
-      if (!clerkGetToken) return null;
-      try {
-        const token = await clerkGetToken({ template: 'supabase' });
-        if (token) return token;
-      } catch {
-        // Fallback if no template is defined
-      }
-      return clerkGetToken();
-    },
-    [clerkGetToken]
-  );
-
-  const supabase = useMemo(() => {
-    return createClerkSupabaseClient(getToken);
-  }, [getToken]);
+  // Plain session token: Supabase's native Clerk integration verifies it
+  // directly. The old `template: 'supabase'` call cost an extra Clerk round
+  // trip on every request and fails outright once that template is gone.
+  // The ref keeps one stable client so effects keyed on `supabase` don't
+  // refire (and refetch the profile) whenever Clerk hands back a new getToken.
+  const tokenRef = useRef(clerkGetToken);
+  tokenRef.current = clerkGetToken;
+  const getToken = useCallback(async () => (tokenRef.current ? tokenRef.current() : null), []);
+  const supabase = useMemo(() => createClerkSupabaseClient(getToken), [getToken]);
 
   return { supabase, getToken, isSignedIn };
 }

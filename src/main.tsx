@@ -13,12 +13,12 @@ if (!PUBLISHABLE_KEY) {
   );
 }
 
-console.log(
-  '[Clerk Env Check]',
-  'Mode:', import.meta.env.MODE,
-  '| Type:', PUBLISHABLE_KEY.startsWith('pk_live_') ? 'PROD (pk_live_)' : PUBLISHABLE_KEY.startsWith('pk_test_') ? 'DEV (pk_test_)' : 'CUSTOM',
-  '| Key:', PUBLISHABLE_KEY
-);
+if (import.meta.env.PROD && PUBLISHABLE_KEY.startsWith('pk_test_')) {
+  // Clerk development instances are not meant for production: sessions are
+  // short-lived and get dropped (users must sign in again), especially in an
+  // installed iOS PWA. Use the production instance's pk_live_ key.
+  console.warn('[Laali] Production build is using a Clerk development key (pk_test_).');
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

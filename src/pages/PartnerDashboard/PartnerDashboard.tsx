@@ -5,7 +5,7 @@
    Staggered entrance animations & tactile press feedback
    =========================== */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { useUser } from '@clerk/react';
 import { useSupabaseClient } from '@/hooks/useSupabaseClient';
@@ -13,6 +13,15 @@ import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Card } from '@/components/ui/Card';
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
+import { daysBetween, today as todayIso } from '@/services/CycleEngine';
+
+interface SharedSnapshot {
+  phase: string;
+  dayInCycle: number;
+  daysUntilNextPeriod: number;
+  nextPeriodStart: string | null;
+  updatedAt: string;
+}
 import './PartnerDashboard.css';
 
 // ── Phase pill helpers ─────────────────────────────────────────────────────
@@ -105,14 +114,15 @@ export function PartnerDashboard() {
       .then(async ({ data }) => {
         if (data && data.status === 'paired') {
           const primaryUserId = data.user_id;
+          // select('*') so this still works before the shared_snapshot column exists.
           const { data: prof } = await supabase
             .from('user_profiles')
-            .select('name')
+            .select('*')
             .eq('user_id', primaryUserId)
             .maybeSingle();
 
-          const name = prof?.name || '';
-          setPartnerName(name);
+          setPartnerName(prof?.name || 'Your partner');
+          setSnapshot((prof?.shared_snapshot as SharedSnapshot | null) ?? null);
           setIsPaired(true);
         } else {
           setIsPaired(false);
@@ -120,8 +130,14 @@ export function PartnerDashboard() {
       });
   }, [user?.id, supabase]);
 
-  const [sharedPhase] = useState<string | null>(null);
-  const [careTip] = useState(() => getTip(sharedPhase || 'luteal'));
+  const [snapshot, setSnapshot] = useState<SharedSnapshot | null>(null);
+  const sharedPhase = snapshot?.phase ?? null;
+  // The snapshot is as of the day the tracker last opened the app; roll the
+  // day counters forward to today.
+  const daysSince = snapshot?.updatedAt ? Math.max(0, daysBetween(snapshot.updatedAt, todayIso())) : 0;
+  const dayInCycle = snapshot ? snapshot.dayInCycle + daysSince : null;
+  const daysUntilPeriod = snapshot ? Math.max(0, snapshot.daysUntilNextPeriod - daysSince) : null;
+  const careTip = useMemo(() => getTip(sharedPhase || 'luteal'), [sharedPhase]);
 
   const greeting = settings.name
     ? `Hi, ${settings.name}`
@@ -179,15 +195,19 @@ export function PartnerDashboard() {
                   </div>
                   <MascotDisplay state="neutral" size="sm" />
                   <p className="partner-dashboard__phase-desc">
-                    {partnerName} is in the <strong>{PHASE_LABELS[sharedPhase] || sharedPhase}</strong> phase.
+                    {partnerName} is in the <strong>{PHASE_LABELS[sharedPhase] || sharedPhase}</strong> phase
+                    {dayInCycle ? <> (day {dayInCycle})</> : null}.
+                    {daysUntilPeriod !== null && daysUntilPeriod > 0 && (
+                      <> Next period in about {daysUntilPeriod} day{daysUntilPeriod === 1 ? '' : 's'}.</>
+                    )}
                   </p>
                 </div>
               ) : (
                 <div className="partner-dashboard__phase-pending">
                   <MascotDisplay state="neutral" size="sm" />
                   <p className="partner-dashboard__pending-text">
-                    Waiting for {partnerName} to share their phase.
-                    They can enable sharing in their Settings.
+                    Waiting for {partnerName} to log a period. Their phase will
+                    show up here once they do.
                   </p>
                 </div>
               )}

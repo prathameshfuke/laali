@@ -35,6 +35,7 @@ export interface Prediction {
   confidence: number;      // 0–1
   predictedCycleLength: number;
   predictedPeriodLength: number;
+  lutealLength: number;    // Days from ovulation to next period (personalised from BBT when available)
 }
 
 export interface PhaseInfo {
@@ -143,7 +144,9 @@ export function formatMonthYear(dateStr: string): string {
 export function detectCycles(logs: Record<string, DayLog>): CyclePeriod[] {
   // Get all dates with flow, sorted chronologically
   const flowDates = Object.entries(logs)
-    .filter(([, log]) => log.flow)
+    // Spotting alone isn't a period; counting it split cycles in two and
+    // dragged the average cycle length down.
+    .filter(([, log]) => log.flow && log.flow !== 'spotting')
     .map(([date]) => date)
     .sort();
 
@@ -185,28 +188,93 @@ export function detectCycles(logs: Record<string, DayLog>): CyclePeriod[] {
   return cycles;
 }
 
-// ── Prediction Engine (Phase 1 — Statistical) ──
+// ── Prediction Engine (on-device statistical model) ──
+//
+// Small, explainable model that runs entirely on the device:
+//  1. Drop implausible cycle lengths (a missed or extra period log produces
+//     a 56-day or 9-day "cycle" that wrecks a plain average).
+//  2. Recency-weighted mean/SD (exponential decay), so the model follows
+//     gradual drift without being whipsawed by one odd month.
+//  3. Bayesian shrinkage toward the user's own onboarding estimate: with 0-2
+//     cycles logged the prior dominates, and it fades as history builds.
+//  4. Personal luteal length from BBT thermal shifts when temperatures are
+//     logged (otherwise the textbook 14 days), which moves ovulation and the
+//     fertile window to where this user actually ovulates.
+// ponytail: no learned weights / ML runtime; add one only if this measurably
+// underperforms on real history (it's the standard approach in the literature).
+
+const MIN_CYCLE = 18;
+const MAX_CYCLE = 50;
+const DECAY = 0.8;          // weight of each older cycle relative to the next
+const PRIOR_STRENGTH = 2;   // the onboarding estimate counts as this many cycles
+const DEFAULT_SD = 3.5;     // typical cycle-to-cycle SD before we have data
+const DEFAULT_LUTEAL = 14;
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Remove cycle lengths that are implausible or far from this user's median. */
+export function filterCycleOutliers(lengths: number[]): number[] {
+  const plausible = lengths.filter(l => l >= MIN_CYCLE && l <= MAX_CYCLE);
+  if (plausible.length < 3) return plausible;
+  const m = median(plausible);
+  const mad = median(plausible.map(l => Math.abs(l - m)));
+  const limit = Math.max(7, 3 * 1.4826 * mad);
+  return plausible.filter(l => Math.abs(l - m) <= limit);
+}
+
+/** Exponentially recency-weighted mean and SD (oldest first input). */
+function weightedStats(values: number[]): { mean: number; sd: number } {
+  let wSum = 0, mean = 0;
+  values.forEach((v, i) => {
+    const w = DECAY ** (values.length - 1 - i);
+    wSum += w;
+    mean += w * v;
+  });
+  mean /= wSum;
+  let variance = 0;
+  values.forEach((v, i) => {
+    variance += DECAY ** (values.length - 1 - i) * (v - mean) ** 2;
+  });
+  const sd = values.length >= 2 ? Math.sqrt(variance / wSum * values.length / (values.length - 1)) : DEFAULT_SD;
+  return { mean, sd };
+}
 
 /**
- * Weighted rolling average of cycle lengths.
- * More weight on recent cycles: [0.4, 0.3, 0.2, 0.1] for last 4.
+ * Detect the BBT thermal shift in one cycle (classic "3 over 6" rule): the
+ * first of three consecutive readings all above the highest of the previous
+ * six. Returns the estimated ovulation date (the day before the shift).
  */
-function weightedAverage(values: number[]): number {
-  if (values.length === 0) return 28; // Default
-  if (values.length === 1) return values[0];
+function detectOvulationByBBT(logs: Record<string, DayLog>, start: string, end: string): string | null {
+  const readings: { date: string; bbt: number }[] = [];
+  for (let d = start; d < end; d = addDays(d, 1)) {
+    const bbt = logs[d]?.bbt;
+    if (bbt) readings.push({ date: d, bbt });
+  }
+  if (readings.length < 9) return null;
+  const rise = readings[0].bbt > 50 ? 0.1 : 0.05; // °F vs °C
+  for (let i = 6; i + 2 < readings.length; i++) {
+    const coverline = Math.max(...readings.slice(i - 6, i).map(r => r.bbt));
+    if (readings.slice(i, i + 3).every(r => r.bbt >= coverline + rise)) {
+      return addDays(readings[i].date, -1);
+    }
+  }
+  return null;
+}
 
-  const weights = [0.4, 0.3, 0.2, 0.1];
-  const recent = values.slice(-Math.min(values.length, weights.length)).reverse();
-
-  let weightedSum = 0;
-  let weightSum = 0;
-  recent.forEach((val, i) => {
-    const w = weights[i] || 0.05;
-    weightedSum += val * w;
-    weightSum += w;
-  });
-
-  return Math.round(weightedSum / weightSum);
+/** Personal luteal length from BBT across completed cycles, else 14. */
+export function estimateLutealLength(cycles: CyclePeriod[], logs: Record<string, DayLog>): number {
+  const lengths: number[] = [];
+  for (let i = 0; i < cycles.length - 1; i++) {
+    const ovulation = detectOvulationByBBT(logs, cycles[i].startDate, cycles[i + 1].startDate);
+    if (ovulation) lengths.push(daysBetween(ovulation, cycles[i + 1].startDate));
+  }
+  const plausible = lengths.filter(l => l >= 9 && l <= 18);
+  if (plausible.length === 0) return DEFAULT_LUTEAL;
+  return Math.round(Math.min(16, Math.max(10, median(plausible))));
 }
 
 /**
@@ -222,36 +290,38 @@ function standardDeviation(values: number[]): number {
 
 /**
  * Generate predictions from cycle history.
+ * @param priorCycleLength the user's own estimate from onboarding/settings
+ * @param logs daily logs (used for BBT-based ovulation detection)
  */
-export function generatePrediction(cycles: CyclePeriod[]): Prediction | null {
-  // Need at least 1 completed cycle (with a known cycle length)
-  const completedCycles = cycles.filter(c => c.cycleLength !== undefined);
-  if (completedCycles.length === 0 && cycles.length === 0) return null;
+export function generatePrediction(
+  cycles: CyclePeriod[],
+  priorCycleLength = 28,
+  logs: Record<string, DayLog> = {}
+): Prediction | null {
+  if (cycles.length === 0) return null;
 
-  const cycleLengths = completedCycles.map(c => c.cycleLength!);
-  const periodLengths = cycles.map(c => c.periodLength);
+  const prior = priorCycleLength >= MIN_CYCLE && priorCycleLength <= MAX_CYCLE ? priorCycleLength : 28;
+  const lengths = filterCycleOutliers(
+    cycles.filter(c => c.cycleLength !== undefined).map(c => c.cycleLength!)
+  ).slice(-12);
+  const n = lengths.length;
+  const { mean, sd } = n > 0 ? weightedStats(lengths) : { mean: prior, sd: DEFAULT_SD };
+  const predictedCycleLength = Math.round((n * mean + PRIOR_STRENGTH * prior) / (n + PRIOR_STRENGTH));
 
-  const predictedCycleLength = cycleLengths.length > 0
-    ? weightedAverage(cycleLengths)
-    : 28;
+  const recentPeriods = cycles.slice(-6).map(c => c.periodLength).filter(l => l >= 1 && l <= 10);
+  const predictedPeriodLength = recentPeriods.length ? Math.round(median(recentPeriods)) : 5;
 
-  const predictedPeriodLength = periodLengths.length > 0
-    ? Math.round(periodLengths.reduce((a, b) => a + b, 0) / periodLengths.length)
-    : 5;
+  // Confidence: high when cycles are consistent AND we have enough of them.
+  const consistency = Math.max(0, 1 - sd / 7);
+  const evidence = n / (n + PRIOR_STRENGTH);
+  const confidence = Math.round(consistency * (0.4 + 0.6 * evidence) * 100) / 100;
 
-  // Confidence based on cycle length variability
-  const stdDev = cycleLengths.length >= 2
-    ? standardDeviation(cycleLengths)
-    : 5; // Unknown variability
-  const confidence = Math.max(0, Math.min(1, 1 - stdDev / 7));
+  const lutealLength = estimateLutealLength(cycles, logs);
 
-  // Calculate next period start from the most recent cycle
   const lastCycle = cycles[cycles.length - 1];
   const nextPeriodStart = addDays(lastCycle.startDate, predictedCycleLength);
   const nextPeriodEnd = addDays(nextPeriodStart, predictedPeriodLength - 1);
-
-  // Ovulation ≈ next period − 14 days (luteal phase assumption)
-  const ovulationDate = addDays(nextPeriodStart, -14);
+  const ovulationDate = addDays(nextPeriodStart, -lutealLength);
   const fertileWindowStart = addDays(ovulationDate, -5);
   const fertileWindowEnd = addDays(ovulationDate, 1);
 
@@ -264,6 +334,7 @@ export function generatePrediction(cycles: CyclePeriod[]): Prediction | null {
     confidence,
     predictedCycleLength,
     predictedPeriodLength,
+    lutealLength,
   };
 }
 
@@ -299,7 +370,7 @@ export function getCurrentPhase(
 
   // Phase boundaries
   const menstrualEnd = periodLength;
-  const ovulationDay = cycleLength - 14;
+  const ovulationDay = cycleLength - (prediction?.lutealLength ?? 14);
   const follicularEnd = ovulationDay - 1;
   const ovulationEnd = ovulationDay + 1;
 

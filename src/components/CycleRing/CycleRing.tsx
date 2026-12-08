@@ -32,7 +32,7 @@ export function CycleRing({
   cycleLength,
   periodLength = 5,
   phase,
-  prediction: _prediction,
+  prediction,
   daysUntilNextPeriod,
   onLogClick,
 }: CycleRingProps) {
@@ -88,6 +88,7 @@ export function CycleRing({
 
     // ── 2. Fertile Window Arc (Apricot) ──
     const safeCycleLength = Math.max(1, Number.isFinite(cycleLength) ? cycleLength : 28);
+    const luteal = prediction?.lutealLength ?? 14;
     const safeDayInCycle = Math.min(safeCycleLength, Math.max(1, Number.isFinite(dayInCycle) ? dayInCycle : 1));
     const elapsedFrac = (safeDayInCycle / safeCycleLength) * animationProgress;
     const strokeArc = (from: number, to: number, color: string) => {
@@ -107,7 +108,7 @@ export function CycleRing({
     };
 
     const menstrualEnd = Math.min(periodLength, safeCycleLength);
-    const ovulationDay = Math.max(menstrualEnd + 1, safeCycleLength - 14);
+    const ovulationDay = Math.max(menstrualEnd + 1, safeCycleLength - luteal);
     const follicularEnd = Math.max(menstrualEnd, ovulationDay - 1);
     const ovulationEnd = Math.min(safeCycleLength, ovulationDay + 1);
     const phaseSegments: Array<{ phase: CyclePhase; from: number; to: number }> = [
@@ -149,8 +150,8 @@ export function CycleRing({
     blendBoundary(ovulationEnd / safeCycleLength, phaseColors.ovulation, phaseColors.luteal);
 
     // ── Fertile Window Arc Highlight ──
-    const fertileStartDay = Math.max(1, (safeCycleLength - 14) - 5);
-    const fertileEndDay = Math.min(safeCycleLength, (safeCycleLength - 14) + 1);
+    const fertileStartDay = Math.max(1, (safeCycleLength - luteal) - 5);
+    const fertileEndDay = Math.min(safeCycleLength, (safeCycleLength - luteal) + 1);
 
     const fertileStartFrac = (fertileStartDay - 1) / safeCycleLength;
     const fertileEndFrac = Math.min(fertileEndDay / safeCycleLength, elapsedFrac);
@@ -208,7 +209,7 @@ export function CycleRing({
     ctx.fill();
 
     ctx.restore();
-  }, [dayInCycle, cycleLength, periodLength, phase, getPhaseColor]);
+  }, [dayInCycle, cycleLength, periodLength, phase, getPhaseColor, prediction?.lutealLength]);
 
   // Animation loop
   useEffect(() => {
