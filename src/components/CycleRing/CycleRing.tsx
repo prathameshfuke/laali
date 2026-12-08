@@ -305,7 +305,13 @@ export function CycleRing({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.3, type: 'spring', stiffness: 220 }}
         >
-          {daysUntilNextPeriod > 0 && phase !== 'menstrual' ? (
+          {!prediction ? (
+            // Nothing logged yet: "Period due Today" would be made up.
+            <>
+              <span className="cycle-ring__countdown-label">No period logged</span>
+              <span className="cycle-ring__countdown-unit">Log one to start your countdown</span>
+            </>
+          ) : daysUntilNextPeriod > 0 && phase !== 'menstrual' ? (
             <>
               <span className="cycle-ring__countdown-label">Next period in</span>
               <span className="cycle-ring__countdown-number text-hero">
@@ -350,6 +356,7 @@ export function CycleRing({
       </div>
 
       {/* Day counter badge */}
+      {prediction && (
       <motion.div
         className="cycle-ring__day-badge"
         initial={{ opacity: 0, scale: 0 }}
@@ -361,6 +368,7 @@ export function CycleRing({
       >
         Day {dayInCycle}
       </motion.div>
+      )}
     </div>
   );
 }

@@ -250,3 +250,5 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-ink);
 }
+
+.home__empty-cta { min-height: 44px; }

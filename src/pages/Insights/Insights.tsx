@@ -83,7 +83,7 @@ export function Insights() {
     const range = maxLen - minLen || 1;
 
     // Y-axis labels
-    ctx.font = `${11}px "DM Sans", sans-serif`;
+    ctx.font = `${11}px "Figtree", sans-serif`;
     ctx.fillStyle = '#977F89';
     ctx.textAlign = 'right';
     for (let i = 0; i <= 4; i++) {
@@ -161,7 +161,7 @@ export function Insights() {
         ctx.fill();
 
         ctx.fillStyle = '#977F89';
-        ctx.font = `${10}px "DM Sans", sans-serif`;
+        ctx.font = `${10}px "Figtree", sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText(`#${i + 1}`, p.x, h - padding.bottom + 16);
       });

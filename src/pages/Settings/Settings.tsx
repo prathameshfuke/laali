@@ -181,6 +181,7 @@ export function Settings() {
       </motion.div>
 
       {/* Cycle Settings */}
+      {settings.role !== 'partner' && (
       <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Cycle defaults</h2>
@@ -221,17 +222,22 @@ export function Settings() {
           </div>
         </Card>
       </motion.div>
+      )}
 
       {/* Preferences */}
       <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Preferences</h2>
-          <Toggle
-            label="Advanced tracking (BBT, cervical mucus)"
-            checked={settings.advancedTracking}
-            onChange={(v) => updateSettings({ advancedTracking: v })}
-          />
-          <div className="settings-page__divider" />
+          {settings.role !== 'partner' && (
+            <>
+              <Toggle
+                label="Advanced tracking (BBT, cervical mucus)"
+                checked={settings.advancedTracking}
+                onChange={(v) => updateSettings({ advancedTracking: v })}
+              />
+              <div className="settings-page__divider" />
+            </>
+          )}
           <Toggle
             label="Reduce motion"
             checked={settings.reduceMotion}
@@ -244,6 +250,8 @@ export function Settings() {
       <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Your data</h2>
+          {settings.role !== 'partner' && (
+            <>
           <p className="settings-page__data-info text-muted">
             Your cycle data is securely synchronized with your private account via cloud storage.
           </p>
@@ -267,6 +275,8 @@ export function Settings() {
           </div>
 
           <div className="settings-page__divider" />
+            </>
+          )}
 
           <Button
             variant="danger"
