@@ -296,7 +296,7 @@ export default function App() {
   const prediction = useCycleStore((s) => s.prediction);
   const cycleCount = useCycleStore((s) => s.cycles.length);
   useEffect(() => {
-    if (!isSignedIn || !user?.id || dbProfileLoading || settings.role !== 'primary') return;
+    if (!isSignedIn || !user?.id || dbProfileLoading || !settings.onboardingComplete || settings.role !== 'primary') return;
     const snapshot = settings.sharePhase === false || cycleCount === 0 ? null : {
       phase: phaseInfo.phase,
       dayInCycle: phaseInfo.dayInCycle,
@@ -306,12 +306,13 @@ export default function App() {
     };
     supabase
       .from('user_profiles')
-      .update({ shared_snapshot: snapshot })
-      .eq('user_id', user.id)
+      // Upsert: right after onboarding the profile row may not exist yet, and
+      // an update would silently share nothing with the partner.
+      .upsert({ user_id: user.id, role: 'primary', shared_snapshot: snapshot }, { onConflict: 'user_id' })
       .then(({ error }) => {
         if (error) console.warn('Partner snapshot not shared:', error.message);
       });
-  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
 
   // Recalculate predictions on mount
   useEffect(() => {

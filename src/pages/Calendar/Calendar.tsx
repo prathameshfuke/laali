@@ -275,7 +275,7 @@ export function Calendar() {
               <>
                 <motion.div className="calendar-page__story-card calendar-page__story-card--rose" variants={cardItemVariants}>
                   <span>YOUR CYCLE STORY</span>
-                  <h1>{cycles.length} chapters,<br />all yours.</h1>
+                  <h1>{cycles.length} {cycles.length === 1 ? 'chapter' : 'chapters'},<br />all yours.</h1>
                   <MascotDisplay state="celebratory" size="md" />
                 </motion.div>
 

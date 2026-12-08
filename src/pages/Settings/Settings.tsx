@@ -226,7 +226,7 @@ export function Settings() {
           <div className="settings-page__data-stats">
             <span>{Object.keys(logs).length} days logged</span>
             <span>•</span>
-            <span>{cycles.length} cycles detected</span>
+            <span>{cycles.length} {cycles.length === 1 ? 'cycle' : 'cycles'} detected</span>
           </div>
 
           <div className="settings-page__actions">
