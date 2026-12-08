@@ -349,7 +349,8 @@ export function Settings() {
           <h3>Where it lives</h3>
           <p>
             A copy stays on this device and one is stored in your account (database by Supabase,
-            sign-in by Clerk), so it follows you between devices.
+            sign-in by Clerk), so it follows you between devices. To predict your next period, your
+            recent cycle lengths (numbers only, no name or dates) are sent to our prediction service.
           </p>
 
           <h3>Partner sharing</h3>

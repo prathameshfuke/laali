@@ -311,6 +311,13 @@ function standardDeviation(values: number[]): number {
   return Math.sqrt(variance);
 }
 
+/** What the model sees: recent completed cycle lengths with bad logs removed. */
+export function modelLengths(cycles: CyclePeriod[]): number[] {
+  return filterCycleOutliers(
+    cycles.filter(c => c.cycleLength !== undefined).map(c => c.cycleLength!)
+  ).slice(-12);
+}
+
 /**
  * Generate predictions from cycle history.
  * @param priorCycleLength the user's own estimate from onboarding/settings
@@ -320,18 +327,18 @@ export function generatePrediction(
   cycles: CyclePeriod[],
   priorCycleLength = 28,
   logs: Record<string, DayLog> = {},
-  priorPeriodLength = 5
+  priorPeriodLength = 5,
+  serverCycleLength?: number
 ): Prediction | null {
   if (cycles.length === 0) return null;
 
   const prior = priorCycleLength >= MIN_CYCLE && priorCycleLength <= MAX_CYCLE ? priorCycleLength : 28;
-  const lengths = filterCycleOutliers(
-    cycles.filter(c => c.cycleLength !== undefined).map(c => c.cycleLength!)
-  ).slice(-12);
+  const lengths = modelLengths(cycles);
   const n = lengths.length;
   const { mean, sd } = n > 0 ? weightedStats(lengths) : { mean: prior, sd: DEFAULT_SD };
   const base = (n * mean + PRIOR_STRENGTH * prior) / (n + PRIOR_STRENGTH);
-  const predictedCycleLength = Math.round(base + modelCorrection(lengths, mean, sd, base, prior));
+  // The server model when we have its answer, the on-device one otherwise (offline).
+  const predictedCycleLength = Math.round(serverCycleLength ?? base + modelCorrection(lengths, mean, sd, base, prior));
 
   // The latest period may still be in progress (1 day logged so far), so it
   // only counts once there's another period after it.

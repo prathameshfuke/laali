@@ -11,6 +11,7 @@ import {
   type Prediction,
   type PhaseInfo,
   detectCycles,
+  modelLengths,
   generatePrediction,
   getCurrentPhase,
   calculateInsights,
@@ -43,6 +44,7 @@ interface CycleState {
   logs: Record<string, DayLog>;
   importedCycles: CyclePeriod[];   // Manually imported history
   pending: Record<string, true>;   // Dates changed here that the cloud doesn't have yet
+  serverModel: { key: string; cycleLength: number } | null; // last /api/predict answer
 
   // Settings
   settings: UserSettings;
@@ -108,6 +110,28 @@ const defaultInsights: CycleInsights = {
   ovulationConfidenceReason: 'Log more cycles to improve predictions.',
 };
 
+// Returns the cached server prediction for this history, or fetches it and
+// recalculates when it arrives. Any failure leaves the on-device estimate.
+let asked = '';
+function askServerModel(cycles: CyclePeriod[], prior: number, cached: CycleState['serverModel']): number | undefined {
+  const lengths = modelLengths(cycles);
+  if (lengths.length === 0) return undefined;
+  const key = JSON.stringify({ lengths, prior });
+  if (cached?.key === key) return cached.cycleLength;
+  if (typeof window !== 'undefined' && asked !== key) {
+    asked = key;
+    fetch('/api/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: key, signal: AbortSignal.timeout(8000) })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then(({ cycleLength }) => {
+        if (!(cycleLength >= 18 && cycleLength <= 50) || asked !== key) return;
+        useCycleStore.setState({ serverModel: { key, cycleLength } });
+        useCycleStore.getState().recalculate();
+      })
+      .catch(() => { asked = ''; }); // retry on the next recalculation
+  }
+  return undefined;
+}
+
 export const useCycleStore = create<CycleState>()(
   persist(
     (set, get) => ({
@@ -115,6 +139,7 @@ export const useCycleStore = create<CycleState>()(
       logs: {},
       importedCycles: [],
       pending: {},
+      serverModel: null,
       settings: { ...defaultSettings },
       cycles: [],
       prediction: null,
@@ -200,7 +225,10 @@ export const useCycleStore = create<CycleState>()(
       recalculate: () => {
         const state = get();
         const cycles = detectCycles(state.logs);
-        const prediction = generatePrediction(cycles, state.settings.cycleLength, state.logs, state.settings.periodLength);
+        const prediction = generatePrediction(
+          cycles, state.settings.cycleLength, state.logs, state.settings.periodLength,
+          askServerModel(cycles, state.settings.cycleLength, state.serverModel),
+        );
         const phaseInfo = getCurrentPhase(cycles, prediction, today());
         const insights = calculateInsights(cycles, state.logs);
 
@@ -222,6 +250,7 @@ export const useCycleStore = create<CycleState>()(
           logs: {},
           importedCycles: [],
           pending: {},
+          serverModel: null,
           settings: { ...defaultSettings },
           cycles: [],
           prediction: null,
@@ -237,6 +266,7 @@ export const useCycleStore = create<CycleState>()(
         logs: state.logs,
         importedCycles: state.importedCycles,
         pending: state.pending,
+        serverModel: state.serverModel,
         settings: state.settings,
       }),
       onRehydrateStorage: () => {
