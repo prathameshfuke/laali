@@ -13,7 +13,7 @@ import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Card } from '@/components/ui/Card';
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
-import { daysBetween, today as todayIso } from '@/services/CycleEngine';
+import { addDays, daysBetween, today as todayIso } from '@/services/CycleEngine';
 
 interface SharedSnapshot {
   phase: string;
@@ -75,6 +75,33 @@ const PHASE_FEELS: Record<string, string> = {
   follicular: 'Energy and mood often lift as the period ends.',
   ovulation:  'Often the most energetic and sociable stretch. Pregnancy is most likely around now.',
   luteal:     'Bloating, cravings, tender breasts or a shorter fuse can show up, especially in the last few days.',
+};
+
+const PHASE_IDEAS: Record<string, { say: string; skip: string; treat: string; plan: string }> = {
+  menstrual: {
+    say: 'Do you want company or some quiet?',
+    skip: 'Is it really that bad?',
+    treat: 'Something warm: soup, tea or dark chocolate.',
+    plan: 'A film at home and an early night.',
+  },
+  follicular: {
+    say: 'What do you feel like doing this week?',
+    skip: 'Planning everything without asking.',
+    treat: 'A fresh breakfast or a favourite new place.',
+    plan: 'A walk, a class or a day trip.',
+  },
+  ovulation: {
+    say: 'I love spending time with you.',
+    skip: 'Brushing off what they want to talk about.',
+    treat: 'Dinner out.',
+    plan: 'A date night or time with friends.',
+  },
+  luteal: {
+    say: 'I can take that off your plate.',
+    skip: 'Are you PMSing?',
+    treat: 'Their comfort snack, no questions asked.',
+    plan: 'Something low-key, easy to cancel.',
+  },
 };
 
 const containerVariants: Variants = {
@@ -151,6 +178,27 @@ export function PartnerDashboard() {
   const nextDate = snapshot?.nextPeriodStart
     ? new Date(`${snapshot.nextPeriodStart}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : null;
+  // Fresh ideas each day from /api/ideas; the built-in ones cover offline or errors.
+  const [fresh, setFresh] = useState<{ phase: string; say: string; skip: string; treat: string; plan: string; note: string } | null>(null);
+  useEffect(() => {
+    if (!sharedPhase || daysUntilPeriod === null) return;
+    const stop = new AbortController();
+    fetch(`/api/ideas?phase=${sharedPhase}&until=${Math.min(60, daysUntilPeriod)}&d=${todayIso()}`, { signal: stop.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data) => typeof data.say === 'string' && setFresh({ ...data, phase: sharedPhase }))
+      .catch(() => {});
+    return () => stop.abort();
+  }, [sharedPhase, daysUntilPeriod]);
+  const ai = fresh?.phase === sharedPhase ? fresh : null;
+  const ideas = ai ?? PHASE_IDEAS[sharedPhase ?? ''];
+  // Dates worth knowing, worked out from the one shared date. Past ones are dropped.
+  const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const next = snapshot?.nextPeriodStart;
+  const ahead = next ? ([
+    ['Pre-period days start', addDays(next, -5)],
+    ['Period expected', next],
+    ['Energy usually returns', addDays(next, 5)],
+  ] as const).filter(([, d]) => d >= todayIso()) : [];
 
   const greeting = settings.name
     ? `Hi, ${settings.name}`
@@ -245,7 +293,7 @@ export function PartnerDashboard() {
               <motion.div variants={itemVariants}>
                 <Card variant="outlined" padding="md">
                   <div className="partner-dashboard__tip-header">What they may be feeling</div>
-                  <p className="partner-dashboard__tip-text">{PHASE_FEELS[sharedPhase]}</p>
+                  <p className="partner-dashboard__tip-text">{ai?.note ?? PHASE_FEELS[sharedPhase]}</p>
                   {sharedPhase !== 'menstrual' && daysUntilPeriod !== null && daysUntilPeriod <= 3 && (
                     <p className="partner-dashboard__tip-text">Period is close: stock up on pads, snacks or whatever they like.</p>
                   )}
@@ -261,8 +309,31 @@ export function PartnerDashboard() {
                 </Card>
               </motion.div>
 
+              <motion.div variants={itemVariants}>
+                <Card variant="outlined" padding="md">
+                  <div className="partner-dashboard__tip-header">Today's ideas</div>
+                  <dl className="partner-dashboard__rows">
+                    <div><dt>Try saying</dt><dd>“{ideas?.say}”</dd></div>
+                    <div><dt>Avoid</dt><dd>{ideas?.skip}</dd></div>
+                    <div><dt>A small treat</dt><dd>{ideas?.treat}</dd></div>
+                    <div><dt>Time together</dt><dd>{ideas?.plan}</dd></div>
+                  </dl>
+                </Card>
+              </motion.div>
+
+              {ahead.length > 0 && (
+                <motion.div variants={itemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <div className="partner-dashboard__tip-header">Coming up</div>
+                    <dl className="partner-dashboard__rows">
+                      {ahead.map(([label, d]) => <div key={label}><dt>{label}</dt><dd>{shortDate(d)}</dd></div>)}
+                    </dl>
+                  </Card>
+                </motion.div>
+              )}
+
               <p className="partner-dashboard__note">
-                Estimates, and everyone is different. Ask how they feel.
+                Estimates, and everyone is different. Ask how they feel.{ai && ' Ideas written by AI.'}
                 {daysSince > 2 && ` Last updated ${daysSince} days ago.`}
               </p>
             </>
