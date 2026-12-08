@@ -597,3 +597,26 @@ export function symptomTiming(logs: Record<string, DayLog>, cycles: CyclePeriod[
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 }
+
+/** How often each symptom or mood was logged in each phase, most logged first. */
+export function symptomsByPhase(logs: Record<string, DayLog>, cycles: CyclePeriod[], cycleLength: number, luteal = 14): { name: string; counts: Record<CyclePhase, number> }[] {
+  const seen: Record<string, Record<CyclePhase, number>> = {};
+  for (const [date, log] of Object.entries(logs)) {
+    const cycle = cycles.filter(c => c.startDate <= date).at(-1);
+    if (!cycle) continue;
+    const day = daysBetween(cycle.startDate, date) + 1;
+    if (day > 60) continue;
+    const ovulation = (cycle.cycleLength ?? cycleLength) - luteal;
+    const phase: CyclePhase = day <= cycle.periodLength ? 'menstrual'
+      : day < ovulation - 1 ? 'follicular'
+      : day <= ovulation + 1 ? 'ovulation' : 'luteal';
+    for (const name of [...(log.symptoms ?? []), ...(log.moods ?? [])]) {
+      (seen[name] ??= { menstrual: 0, follicular: 0, ovulation: 0, luteal: 0 })[phase]++;
+    }
+  }
+  const total = (c: Record<CyclePhase, number>) => c.menstrual + c.follicular + c.ovulation + c.luteal;
+  return Object.entries(seen)
+    .map(([name, counts]) => ({ name, counts }))
+    .sort((a, b) => total(b.counts) - total(a.counts))
+    .slice(0, 6);
+}

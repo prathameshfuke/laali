@@ -3,7 +3,7 @@
    JSON & CSV data export
    =========================== */
 
-import type { DayLog, CyclePeriod } from './CycleEngine';
+import { addDays, type DayLog, type CyclePeriod } from './CycleEngine';
 
 /**
  * Trigger a file download in the browser.
@@ -65,3 +65,17 @@ export const ExportService = {
     downloadFile(csvContent, `laali-export-${date}.csv`, 'text/csv');
   },
 };
+
+/** All-day calendar events with a reminder, built on the device so nothing is uploaded. */
+export function downloadReminders(periodStarts: string[]): void {
+  const day = (iso: string) => iso.replaceAll('-', '');
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const events = periodStarts.flatMap((start) => [
+    'BEGIN:VEVENT', `UID:laali-${start}@laali`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${day(addDays(start, 1))}`,
+    'SUMMARY:Laali: period expected',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Period expected in 2 days', 'TRIGGER:-P2D', 'END:VALARM',
+    'END:VEVENT',
+  ]);
+  downloadFile(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Laali//EN', ...events, 'END:VCALENDAR', ''].join('\r\n'), 'laali-reminders.ics', 'text/calendar');
+}
