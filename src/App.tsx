@@ -303,6 +303,7 @@ export default function App() {
       daysUntilNextPeriod: phaseInfo.daysUntilNextPeriod,
       nextPeriodStart: prediction?.nextPeriodStart ?? null,
       updatedAt: new Date().toISOString().slice(0, 10),
+      need: settings.need ?? null,
     };
     supabase
       .from('user_profiles')
@@ -312,7 +313,7 @@ export default function App() {
       .then(({ error }) => {
         if (error) console.warn('Partner snapshot not shared:', error.message);
       });
-  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
 
   // Recalculate predictions on mount
   useEffect(() => {

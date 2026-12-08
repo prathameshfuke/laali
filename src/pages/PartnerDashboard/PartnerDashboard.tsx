@@ -16,6 +16,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { addDays, daysBetween, today as todayIso } from '@/services/CycleEngine';
 
 interface SharedSnapshot {
+  need?: { text: string; date: string } | null;
   phase: string;
   dayInCycle: number;
   daysUntilNextPeriod: number;
@@ -274,6 +275,15 @@ export function PartnerDashboard() {
               )}
             </Card>
           </motion.div>
+
+          {snapshot?.need?.date === todayIso() && (
+            <motion.div variants={itemVariants}>
+              <Card variant="elevated" padding="md">
+                <div className="partner-dashboard__tip-header">{partnerName} would love, today</div>
+                <p className="partner-dashboard__need">{snapshot.need.text}</p>
+              </Card>
+            </motion.div>
+          )}
 
           {sharedPhase && (
             <>

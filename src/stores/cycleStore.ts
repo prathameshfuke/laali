@@ -36,6 +36,7 @@ export interface UserSettings {
   onboardingComplete: boolean;
   isAuthenticated: boolean;    // Session authentication state (persisted locally)
   ownerId?: string;            // Clerk user id this local data belongs to
+  need?: { text: string; date: string }; // What would help today, shown to the partner
   sharePhase?: boolean;        // Share phase snapshot with a paired partner (default on)
 }
 
