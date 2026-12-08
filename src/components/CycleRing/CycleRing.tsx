@@ -82,7 +82,7 @@ export function CycleRing({
       else ctx.lineTo(pt.x, pt.y);
     }
     ctx.closePath();
-    ctx.strokeStyle = '#EFE6DB';
+    ctx.strokeStyle = '#F1E3E6';
     ctx.lineWidth = lineWidth;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -167,7 +167,7 @@ export function CycleRing({
         if (i === 0) ctx.moveTo(pt.x, pt.y);
         else ctx.lineTo(pt.x, pt.y);
       }
-      ctx.strokeStyle = '#F3C89A';
+      ctx.strokeStyle = '#D98A16';
       ctx.lineWidth = lineWidth;
       ctx.lineCap = 'round';
       ctx.stroke();
@@ -345,7 +345,7 @@ export function CycleRing({
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
-          Log Today
+          Log today
         </motion.button>
       </div>
 

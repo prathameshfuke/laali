@@ -128,7 +128,7 @@ export function Settings() {
       {/* Couples Mode */}
       <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
-          <h2 className="settings-page__section-title">Couples Mode</h2>
+          <h2 className="settings-page__section-title">Couples mode</h2>
           <p className="text-muted" style={{ fontSize: 'var(--font-size-small)', marginBottom: 'var(--space-3)' }}>
             {settings.role === 'partner'
               ? 'Connect with your partner using their pairing code.'
@@ -140,7 +140,7 @@ export function Settings() {
             fullWidth
             onClick={() => { triggerHaptic(); setShowCouplePairing(true); }}
           >
-            {settings.role === 'partner' ? 'Enter Pairing Code' : 'View My Pairing Code'}
+            {settings.role === 'partner' ? 'Enter pairing code' : 'View my pairing code'}
           </Button>
           {settings.role !== 'partner' && (
             <>
@@ -158,7 +158,7 @@ export function Settings() {
       {/* Cycle Settings */}
       <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
-          <h2 className="settings-page__section-title">Cycle Defaults</h2>
+          <h2 className="settings-page__section-title">Cycle defaults</h2>
           <div className="settings-page__field">
             <label className="settings-page__label">Default period length</label>
             <div className="settings-page__stepper">
@@ -218,7 +218,7 @@ export function Settings() {
       {/* Data */}
       <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
-          <h2 className="settings-page__section-title">Your Data</h2>
+          <h2 className="settings-page__section-title">Your data</h2>
           <p className="settings-page__data-info text-muted">
             Your cycle data is securely synchronized with your private account via cloud storage.
           </p>
@@ -237,7 +237,7 @@ export function Settings() {
               Export CSV
             </Button>
             <Button variant="secondary" size="sm" onClick={() => { triggerHaptic(); setShowDoctorReport(true); }}>
-              Doctor Report
+              Doctor report
             </Button>
           </div>
 
@@ -248,7 +248,7 @@ export function Settings() {
             size="sm"
             onClick={() => { triggerHaptic(); setShowDeleteConfirm(true); }}
           >
-            Delete All Data
+            Delete all data
           </Button>
         </Card>
       </motion.div>
@@ -268,9 +268,9 @@ export function Settings() {
               </svg>
             </span>
             <div>
-              <strong>Privacy Policy</strong>
+              <strong>Privacy policy</strong>
               <p className="text-muted" style={{ fontSize: 'var(--font-size-small)', marginTop: '2px' }}>
-                What we store and who can see it
+                How your data is stored and shared
               </p>
             </div>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -292,7 +292,7 @@ export function Settings() {
       <BottomSheet
         isOpen={showDeleteConfirm}
         onClose={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); }}
-        title="Delete All Data?"
+        title="Delete all data?"
       >
         <div className="settings-page__delete-confirm">
           <MascotDisplay state="tired" size="sm" />

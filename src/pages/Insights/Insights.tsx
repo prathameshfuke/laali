@@ -72,7 +72,7 @@ export function Insights() {
 
     // Y-axis labels
     ctx.font = `${11}px "DM Sans", sans-serif`;
-    ctx.fillStyle = '#A89E96';
+    ctx.fillStyle = '#977F89';
     ctx.textAlign = 'right';
     for (let i = 0; i <= 4; i++) {
       const val = Math.round(minLen + (range * i) / 4);
@@ -83,14 +83,14 @@ export function Insights() {
       ctx.beginPath();
       ctx.moveTo(padding.left, y);
       ctx.lineTo(w - padding.right, y);
-      ctx.strokeStyle = '#EDE4D810';
+      ctx.strokeStyle = '#EEDDE010';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
 
     // X-axis labels
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#A89E96';
+    ctx.fillStyle = '#977F89';
 
     // Draw organic line
     const points: { x: number; y: number }[] = lengths.map((len, i) => ({
@@ -115,8 +115,8 @@ export function Insights() {
       ctx.lineTo(points[points.length - 1].x, h - padding.bottom);
       ctx.closePath();
       const gradient = ctx.createLinearGradient(0, padding.top, 0, h - padding.bottom);
-      gradient.addColorStop(0, 'rgba(232, 135, 158, 0.15)');
-      gradient.addColorStop(1, 'rgba(232, 135, 158, 0)');
+      gradient.addColorStop(0, 'rgba(196, 46, 85, 0.15)');
+      gradient.addColorStop(1, 'rgba(196, 46, 85, 0)');
       ctx.fillStyle = gradient;
       ctx.fill();
 
@@ -132,7 +132,7 @@ export function Insights() {
           ctx.quadraticCurveTo(p.x - (p.x - cpx) * 0.8, p.y, p.x, p.y);
         }
       });
-      ctx.strokeStyle = '#E8879E';
+      ctx.strokeStyle = '#C42E55';
       ctx.lineWidth = 2.5;
       ctx.lineCap = 'round';
       ctx.stroke();
@@ -141,14 +141,14 @@ export function Insights() {
       points.forEach((p, i) => {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-        ctx.fillStyle = '#E8879E';
+        ctx.fillStyle = '#C42E55';
         ctx.fill();
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#FFF8F0';
+        ctx.fillStyle = '#FFFFFF';
         ctx.fill();
 
-        ctx.fillStyle = '#A89E96';
+        ctx.fillStyle = '#977F89';
         ctx.font = `${10}px "DM Sans", sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText(`#${i + 1}`, p.x, h - padding.bottom + 16);
@@ -164,7 +164,7 @@ export function Insights() {
     <div className="insights-page">
       <div className="insights-page__heading">
         <div>
-          <span>YOUR RHYTHM</span>
+          <span>Your rhythm</span>
           <h1 className="insights-page__title">{view === 'learn' ? 'Learn with Laali' : 'Insights'}</h1>
         </div>
         <div className="insights-page__tabs">
@@ -196,19 +196,19 @@ export function Insights() {
             >
               <motion.div variants={statItemVariants}>
                 <Card variant="outlined" padding="md">
-                  <div className="insights-page__digest"><div><span className="insights-page__eyebrow">THIS WEEK</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
+                  <div className="insights-page__digest"><div><span className="insights-page__eyebrow">This week</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
                 </Card>
               </motion.div>
 
               <motion.div variants={statItemVariants}>
                 <Card variant="elevated" padding="md">
-                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">CYCLE REGULARITY</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
+                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">Cycle regularity</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
                 </Card>
               </motion.div>
 
               <div className="insights-page__stats insights-page__stats--insight-cards">
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">THIS CYCLE</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">PREDICTION CONFIDENCE</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Prediction confidence</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
               </div>
               <MascotDisplay state="neutral" size="lg" showLabel={false} />
               <h2>Not enough data yet</h2>
@@ -225,17 +225,17 @@ export function Insights() {
             >
               <motion.div variants={statItemVariants}>
                 <Card variant="outlined" padding="md">
-                  <div className="insights-page__digest"><div><span className="insights-page__eyebrow">THIS WEEK</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
+                  <div className="insights-page__digest"><div><span className="insights-page__eyebrow">This week</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
                 </Card>
               </motion.div>
               <motion.div variants={statItemVariants}>
                 <Card variant="elevated" padding="md">
-                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">CYCLE REGULARITY</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
+                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">Cycle regularity</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
                 </Card>
               </motion.div>
               <div className="insights-page__stats insights-page__stats--insight-cards">
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">THIS CYCLE</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">PREDICTION CONFIDENCE</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
+                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Prediction confidence</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
               </div>
               {/* Stats grid */}
               <div className="insights-page__stats">
@@ -291,7 +291,7 @@ export function Insights() {
               {/* Cycle length trend chart */}
               <motion.div variants={statItemVariants}>
                 <Card variant="elevated" padding="md">
-                  <h2 className="insights-page__chart-title">Cycle Length Trend</h2>
+                  <h2 className="insights-page__chart-title">Cycle length over time</h2>
                   <canvas
                     ref={canvasRef}
                     className="insights-page__chart"
@@ -325,7 +325,7 @@ export function Insights() {
               {topSymptoms.length > 0 && (
                 <motion.div variants={statItemVariants}>
                   <Card variant="elevated" padding="md">
-                    <h2 className="insights-page__chart-title">Most Logged Symptoms</h2>
+                    <h2 className="insights-page__chart-title">Most logged</h2>
                     <div className="insights-page__symptoms">
                       {topSymptoms.map(([symptom, count], i) => {
                         const maxCount = topSymptoms[0][1] as number;

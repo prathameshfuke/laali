@@ -17,14 +17,14 @@ interface LandingProps {
 
 function FeatureIcon({ variant }: { variant: 'track' | 'private' | 'insights' }) {
   const colors = {
-    track: 'var(--color-accent-rose, #E8879E)',
-    private: 'var(--color-accent-sage, #A9BCA0)',
-    insights: 'var(--color-accent-apricot, #F3C89A)',
+    track: 'var(--color-accent-rose, #C42E55)',
+    private: 'var(--color-accent-sage, #2F8A7E)',
+    insights: 'var(--color-accent-apricot, #D98A16)',
   };
   const bgColors = {
-    track: 'var(--color-phase-menstrual-bg, #FCEEF1)',
-    private: 'var(--color-accent-sage-light, #D4E2CF)',
-    insights: 'var(--color-phase-follicular-bg, #FDF0EA)',
+    track: 'var(--color-phase-menstrual-bg, #FBE7EC)',
+    private: 'var(--color-accent-sage-light, #DCEFEA)',
+    insights: 'var(--color-phase-follicular-bg, #E4F2EE)',
   };
 
   return (
@@ -101,7 +101,7 @@ export function Landing({ onGetStarted, onSignIn }: LandingProps) {
           transition={{ delay: 0.7, duration: 0.5 }}
         >
           <Button variant="primary" size="lg" fullWidth onClick={onGetStarted}>
-            Get Started
+            Get started
           </Button>
           <button className="landing-signin-link" onClick={onSignIn}>
             Already have an account? <span>Sign in</span>
@@ -118,9 +118,9 @@ export function Landing({ onGetStarted, onSignIn }: LandingProps) {
         <div className="landing-feature">
           <FeatureIcon variant="track" />
           <div>
-            <h3 className="landing-feature-title">Smart Tracking</h3>
+            <h3 className="landing-feature-title">Log in seconds</h3>
             <p className="landing-feature-desc">
-              Log symptoms, moods, and flow in seconds. Predictions improve with every cycle.
+              Flow, symptoms, and mood in a few taps. Predictions get sharper with every cycle.
             </p>
           </div>
         </div>
@@ -128,9 +128,9 @@ export function Landing({ onGetStarted, onSignIn }: LandingProps) {
         <div className="landing-feature">
           <FeatureIcon variant="private" />
           <div>
-            <h3 className="landing-feature-title">Completely Private</h3>
+            <h3 className="landing-feature-title">Private by default</h3>
             <p className="landing-feature-desc">
-              Your data stays yours. End-to-end security with no compromises.
+              Your log belongs to your account. A partner sees your phase only if you choose to share it.
             </p>
           </div>
         </div>
@@ -138,9 +138,9 @@ export function Landing({ onGetStarted, onSignIn }: LandingProps) {
         <div className="landing-feature">
           <FeatureIcon variant="insights" />
           <div>
-            <h3 className="landing-feature-title">Cycle Insights</h3>
+            <h3 className="landing-feature-title">See your patterns</h3>
             <p className="landing-feature-desc">
-              Understand your patterns with beautiful charts and exportable doctor reports.
+              Cycle trends, symptom history, and a report you can take to your doctor.
             </p>
           </div>
         </div>

@@ -94,7 +94,7 @@ export function LogEntry() {
         </button>
         <div className="log-entry__date-info">
           <h1 className="log-entry__title">
-            {isToday ? 'Log Today' : 'Edit Log'}
+            {isToday ? 'Log today' : 'Edit log'}
           </h1>
           <p className="log-entry__date text-muted">{formatDisplayDate(dateStr)}</p>
         </div>
@@ -117,7 +117,7 @@ export function LogEntry() {
               }}
               transition={{ duration: 1 + Math.random() * 0.5, ease: 'easeOut' }}
               style={{
-                background: ['#E8879E', '#F3C89A', '#F4C2CE', '#FAE4C8'][i % 4],
+                background: ['#C42E55', '#D98A16', '#F5CFD8', '#FBEBD3'][i % 4],
                 left: `${40 + Math.random() * 20}%`,
                 top: '40%',
               }}
@@ -219,7 +219,7 @@ export function LogEntry() {
               </div>
 
               <div className="log-entry__field">
-                <label className="log-entry__field-label">Cervical Mucus</label>
+                <label className="log-entry__field-label">Cervical mucus</label>
                 <select
                   value={cervicalMucus}
                   onChange={(e) => setCervicalMucus(e.target.value)}
@@ -230,7 +230,7 @@ export function LogEntry() {
                   <option value="sticky">Sticky</option>
                   <option value="creamy">Creamy</option>
                   <option value="watery">Watery</option>
-                  <option value="egg-white">Egg White</option>
+                  <option value="egg-white">Egg white</option>
                 </select>
               </div>
             </motion.div>
@@ -248,7 +248,7 @@ export function LogEntry() {
               onClick={handleSave}
               disabled={isFuture || bbtInvalid || (isEmpty && !existingLog)}
             >
-              {existingLog ? (isEmpty ? 'Remove Entry' : 'Update Entry') : 'Save Entry'}
+              {existingLog ? (isEmpty ? 'Remove log' : 'Update log') : 'Save log'}
             </Button>
           </div>
         </motion.div>

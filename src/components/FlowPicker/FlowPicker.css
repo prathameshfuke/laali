@@ -26,9 +26,9 @@
   gap: var(--space-1);
   padding: var(--space-3) var(--space-2);
   border-radius: var(--radius-lg);
-  border: 1.5px solid var(--color-border);
+  border: 1px solid var(--color-border);
   background: var(--color-bg-card);
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth), border-color var(--duration-fast) var(--ease-smooth);
   cursor: pointer;
 }
 
@@ -40,7 +40,7 @@
 .flow-picker__option--active {
   border-color: var(--color-accent-rose);
   background: var(--color-phase-menstrual-bg);
-  box-shadow: var(--shadow-glow-rose);
+  box-shadow: inset 0 0 0 1px var(--color-accent-rose);
 }
 
 .flow-picker__option-label {

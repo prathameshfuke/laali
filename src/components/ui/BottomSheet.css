@@ -5,7 +5,7 @@
   inset: 0;
   /* Keep the page visible and legible behind a sheet. Blur made the ritual
      feel like an accidental browser modal rather than a calm in-app moment. */
-  background: rgba(58, 50, 46, 0.26);
+  background: rgba(42, 23, 32, 0.26);
   z-index: var(--z-overlay);
 }
 
@@ -69,7 +69,7 @@
 }
 
 .bottom-sheet__close:hover {
-  background: rgba(58, 50, 46, 0.06);
+  background: rgba(42, 23, 32, 0.06);
 }
 
 .bottom-sheet__content {

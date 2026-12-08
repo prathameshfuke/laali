@@ -5,7 +5,7 @@
 .couple-modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: var(--color-overlay, rgba(58, 50, 46, 0.45));
+  background-color: var(--color-overlay, rgba(42, 23, 32, 0.45));
   backdrop-filter: blur(8px);
   z-index: var(--z-modal, 300);
   display: flex;
@@ -18,10 +18,10 @@
 .couple-modal-card {
   width: 100%;
   max-width: 440px;
-  background-color: var(--color-bg-card, #FFFBF5);
-  border: 1px solid var(--color-border, #EDE4D8);
+  background-color: var(--color-bg-card, #FFFFFF);
+  border: 1px solid var(--color-border, #EEDDE0);
   border-radius: var(--radius-xl, 24px);
-  box-shadow: var(--shadow-xl, 0 16px 48px rgba(58, 50, 46, 0.14));
+  box-shadow: var(--shadow-xl, 0 16px 48px rgba(42, 23, 32, 0.14));
   padding: var(--space-6, 1.5rem);
   position: relative;
   overflow: hidden;
@@ -41,10 +41,10 @@
 }
 
 .couple-modal-title {
-  font-family: var(--font-display, Georgia, serif);
+  font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
   margin-bottom: 0.25rem;
   display: flex;
   align-items: center;
@@ -54,13 +54,13 @@
 
 .couple-modal-subtitle {
   font-size: var(--font-size-small, 0.8125rem);
-  color: var(--color-ink-muted, #7A6E66);
+  color: var(--color-ink-muted, #6B5560);
   margin: 0;
 }
 
 .couple-code-box {
-  background: var(--color-bg, #FBF3E8);
-  border: 1.5px dashed var(--color-accent-rose-light, #F4C2CE);
+  background: var(--color-bg, #FCF5F3);
+  border: 1.5px dashed var(--color-accent-rose-light, #F5CFD8);
   border-radius: var(--radius-lg, 16px);
   padding: var(--space-4, 1rem);
   text-align: center;
@@ -70,9 +70,9 @@
 .couple-code-label {
   font-size: var(--font-size-xs, 0.6875rem);
   font-weight: 600;
-  color: var(--color-ink-muted, #7A6E66);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--color-ink-muted, #6B5560);
+  text-transform: none;
+  letter-spacing: 0;
   margin-bottom: 0.5rem;
 }
 
@@ -80,7 +80,7 @@
   font-family: monospace;
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--color-accent-rose-deep, #D06E86);
+  color: var(--color-accent-rose-deep, #9C1D40);
   letter-spacing: 0.1em;
   margin-bottom: 0.5rem;
 }
@@ -91,9 +91,9 @@
   gap: 0.375rem;
   font-size: var(--font-size-xs, 0.6875rem);
   font-weight: 600;
-  color: var(--color-accent-rose, #E8879E);
+  color: var(--color-accent-rose, #C42E55);
   background: #FFFFFF;
-  border: 1px solid var(--color-border, #EDE4D8);
+  border: 1px solid var(--color-border, #EEDDE0);
   padding: 0.25rem 0.75rem;
   border-radius: var(--radius-pill, 999px);
   cursor: pointer;
@@ -101,8 +101,8 @@
 }
 
 .couple-copy-btn:hover {
-  border-color: var(--color-accent-rose, #E8879E);
-  background: var(--color-phase-menstrual-bg, #FCEEF1);
+  border-color: var(--color-accent-rose, #C42E55);
+  background: var(--color-phase-menstrual-bg, #FBE7EC);
 }
 
 .couple-divider {
@@ -110,25 +110,25 @@
   align-items: center;
   text-align: center;
   margin: var(--space-5, 1.25rem) 0;
-  color: var(--color-ink-subtle, #A89E96);
+  color: var(--color-ink-subtle, #977F89);
   font-size: var(--font-size-xs, 0.6875rem);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .couple-divider::before,
 .couple-divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid var(--color-border, #EDE4D8);
+  border-bottom: 1px solid var(--color-border, #EEDDE0);
 }
 
 .couple-divider::before { margin-right: 0.75rem; }
 .couple-divider::after { margin-left: 0.75rem; }
 
 .couple-paired-card {
-  background: var(--color-accent-sage-light, #D4E2CF);
-  border: 1px solid var(--color-accent-sage, #A9BCA0);
+  background: var(--color-accent-sage-light, #DCEFEA);
+  border: 1px solid var(--color-accent-sage, #2F8A7E);
   border-radius: var(--radius-lg, 16px);
   padding: var(--space-4, 1rem);
   margin-bottom: var(--space-4, 1rem);
@@ -145,7 +145,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--color-accent-sage, #A9BCA0);
+  background: var(--color-accent-sage, #2F8A7E);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -154,14 +154,14 @@
 }
 
 .couple-paired-name {
-  font-family: var(--font-display, serif);
+  font-family: var(--font-display);
   font-weight: 600;
-  color: var(--color-ink, #3A322E);
+  color: var(--color-ink, #2A1720);
   font-size: 1rem;
 }
 
 .couple-paired-status {
   font-size: var(--font-size-xs, 0.6875rem);
-  color: #2E7D32;
+  color: var(--color-success);
   font-weight: 600;
 }
