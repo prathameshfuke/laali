@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, symptomTiming, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -86,3 +86,12 @@ for (const len of [21, 28, 35]) {
   assert.ok(Math.abs(c) < 1, `correction ${c} at ${len}`);
 }
 console.log('model checks passed');
+
+// Symptom timing: median cycle day, and only after three sightings.
+{
+  const logs = periodLogs(startsEvery('2026-01-01', [28, 28]));
+  for (const date of ['2026-01-24', '2026-02-21', '2026-03-23']) logs[date] = { date, symptoms: ['cramps'], moods: [] };
+  logs['2026-01-10'] = { date: '2026-01-10', symptoms: ['acne'], moods: [] };
+  assert.deepEqual(symptomTiming(logs, detectCycles(logs)), [{ name: 'cramps', day: 24, count: 3 }]);
+}
+console.log('symptom timing check passed');

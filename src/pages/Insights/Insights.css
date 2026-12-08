@@ -154,3 +154,10 @@
 /* Summary tiles: equal width and height, text left-aligned. */
 .insights-page__content .card { height: 100%; }
 .insights-page__digest > div:first-child, .insights-page__regularity > div:first-child { flex: 1; min-width: 0; }
+
+.insights-page__rows { margin: 0; font-size: var(--font-size-small); }
+.insights-page__rows > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
+.insights-page__rows dt { color: var(--color-ink-muted); }
+.insights-page__rows dt::first-letter { text-transform: uppercase; }
+.insights-page__rows dd { margin: 0; font-weight: var(--font-weight-semibold); text-align: right; }
+.insights-page__fine { margin-top: var(--space-2); font-size: var(--font-size-xs); color: var(--color-ink-subtle); }
