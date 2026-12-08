@@ -160,6 +160,11 @@
   }
 }
 
+.print-medical-header {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 /* Print Media Specifics */
 @media print {
   body * {
