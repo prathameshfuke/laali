@@ -161,3 +161,11 @@
   border-top: 1px solid var(--color-border);
   margin-top: auto;
 }
+
+/* ── Insight tiles ── */
+.partner-dashboard__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.partner-dashboard__tiles .card { height: 100%; }
+.partner-dashboard__tile-label { display: block; font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); color: var(--color-ink-subtle); }
+.partner-dashboard__tile-value { display: block; margin-top: var(--space-1); font-family: var(--font-display); font-size: var(--font-size-h2); color: var(--color-ink); }
+.partner-dashboard__tips { margin: 0; padding-left: 1.1rem; list-style: disc; color: var(--color-ink-muted); line-height: var(--line-height-relaxed); }
+.partner-dashboard__note { font-size: var(--font-size-xs); color: var(--color-ink-subtle); text-align: center; }

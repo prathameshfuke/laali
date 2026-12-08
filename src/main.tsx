@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ClerkProvider } from '@clerk/react';
 import App from './App.tsx';
 import './styles/global.css';
+import { keepClerkSession } from './keepClerkSession';
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
@@ -19,6 +20,8 @@ if (import.meta.env.PROD && PUBLISHABLE_KEY.startsWith('pk_test_')) {
   // installed iOS PWA. Use the production instance's pk_live_ key.
   console.warn('[Laali] Production build is using a Clerk development key (pk_test_).');
 }
+
+if (PUBLISHABLE_KEY.startsWith('pk_test_')) keepClerkSession();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

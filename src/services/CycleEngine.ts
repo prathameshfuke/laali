@@ -577,3 +577,23 @@ export function getCalendarGrid(year: number, month: number): (string | null)[] 
 
   return grid;
 }
+
+/**
+ * When each symptom or mood usually shows up: the median cycle day over every
+ * log that has it. Needs 3 sightings; non-period days past 60 are ignored.
+ */
+export function symptomTiming(logs: Record<string, DayLog>, cycles: CyclePeriod[]): { name: string; day: number; count: number }[] {
+  const seen: Record<string, number[]> = {};
+  for (const [date, log] of Object.entries(logs)) {
+    const start = cycles.filter(c => c.startDate <= date).at(-1)?.startDate;
+    if (!start) continue;
+    const day = daysBetween(start, date) + 1;
+    if (day > 60) continue;
+    for (const name of [...(log.symptoms ?? []), ...(log.moods ?? [])]) (seen[name] ??= []).push(day);
+  }
+  return Object.entries(seen)
+    .filter(([, days]) => days.length >= 3)
+    .map(([name, days]) => ({ name, day: days.sort((a, b) => a - b)[Math.floor(days.length / 2)], count: days.length }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+}

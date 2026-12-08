@@ -5,7 +5,7 @@
    Staggered entrance animations & tactile press feedback
    =========================== */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { useUser } from '@clerk/react';
 import { useSupabaseClient } from '@/hooks/useSupabaseClient';
@@ -70,10 +70,12 @@ const CARE_TIPS: Record<string, string[]> = {
   ],
 };
 
-function getTip(phase: string): string {
-  const tips = CARE_TIPS[phase] || ['Checking in shows you care.'];
-  return tips[Math.floor(Math.random() * tips.length)];
-}
+const PHASE_FEELS: Record<string, string> = {
+  menstrual:  'Cramps, tiredness or a headache are common, and energy often runs low.',
+  follicular: 'Energy and mood often lift as the period ends.',
+  ovulation:  'Often the most energetic and sociable stretch. Pregnancy is most likely around now.',
+  luteal:     'Bloating, cravings, tender breasts or a shorter fuse can show up, especially in the last few days.',
+};
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -146,7 +148,9 @@ export function PartnerDashboard() {
   const daysSince = snapshot?.updatedAt ? Math.max(0, daysBetween(snapshot.updatedAt, todayIso())) : 0;
   const dayInCycle = snapshot ? snapshot.dayInCycle + daysSince : null;
   const daysUntilPeriod = snapshot ? Math.max(0, snapshot.daysUntilNextPeriod - daysSince) : null;
-  const careTip = useMemo(() => getTip(sharedPhase || 'luteal'), [sharedPhase]);
+  const nextDate = snapshot?.nextPeriodStart
+    ? new Date(`${snapshot.nextPeriodStart}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : null;
 
   const greeting = settings.name
     ? `Hi, ${settings.name}`
@@ -223,20 +227,46 @@ export function PartnerDashboard() {
             </Card>
           </motion.div>
 
-          {/* Care tip card */}
-          <motion.div variants={itemVariants}>
-            <Card variant="outlined" padding="md">
-              <div className="partner-dashboard__tip-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-rose)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="12" />
-                  <line x1="12" y1="16" x2="12.01" y2="16" />
-                </svg>
-                Care tip for today
-              </div>
-              <p className="partner-dashboard__tip-text">{careTip}</p>
-            </Card>
-          </motion.div>
+          {sharedPhase && (
+            <>
+              <motion.div className="partner-dashboard__tiles" variants={itemVariants}>
+                <Card variant="outlined" padding="md">
+                  <span className="partner-dashboard__tile-label">Cycle day</span>
+                  <strong className="partner-dashboard__tile-value">{dayInCycle}</strong>
+                </Card>
+                <Card variant="outlined" padding="md">
+                  <span className="partner-dashboard__tile-label">Next period</span>
+                  <strong className="partner-dashboard__tile-value">
+                    {daysUntilPeriod === 0 ? 'Due now' : nextDate ?? '—'}
+                  </strong>
+                </Card>
+              </motion.div>
+
+              <motion.div variants={itemVariants}>
+                <Card variant="outlined" padding="md">
+                  <div className="partner-dashboard__tip-header">What they may be feeling</div>
+                  <p className="partner-dashboard__tip-text">{PHASE_FEELS[sharedPhase]}</p>
+                  {sharedPhase !== 'menstrual' && daysUntilPeriod !== null && daysUntilPeriod <= 3 && (
+                    <p className="partner-dashboard__tip-text">Period is close: stock up on pads, snacks or whatever they like.</p>
+                  )}
+                </Card>
+              </motion.div>
+
+              <motion.div variants={itemVariants}>
+                <Card variant="outlined" padding="md">
+                  <div className="partner-dashboard__tip-header">How you can help</div>
+                  <ul className="partner-dashboard__tips">
+                    {CARE_TIPS[sharedPhase]?.map((tip) => <li key={tip}>{tip}</li>)}
+                  </ul>
+                </Card>
+              </motion.div>
+
+              <p className="partner-dashboard__note">
+                Estimates, and everyone is different. Ask how they feel.
+                {daysSince > 2 && ` Last updated ${daysSince} days ago.`}
+              </p>
+            </>
+          )}
         </>
       ) : (
         /* Not paired yet */

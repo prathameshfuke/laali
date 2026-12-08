@@ -232,3 +232,10 @@
   object-fit: contain;
   margin-bottom: var(--space-1);
 }
+
+/* ── Profile photo ── */
+.settings-page__photo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); font-size: var(--font-size-small); }
+.settings-page__photo img { width: 56px; height: 56px; border-radius: var(--radius-full); object-fit: cover; }
+.settings-page__photo-button { cursor: pointer; font-weight: var(--font-weight-semibold); color: var(--color-accent-rose); padding: 8px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); }
+.settings-page__photo-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.settings-page__photo-button:focus-within { outline: 2px solid var(--color-accent-rose); }

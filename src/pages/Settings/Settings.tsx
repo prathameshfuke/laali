@@ -51,6 +51,23 @@ export function Settings() {
   const [showCouplePairing, setShowCouplePairing] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleteError, setDeleteError] = useState('');
+  const [photoStatus, setPhotoStatus] = useState('');
+
+  // Clerk stores the photo; the header avatar updates from the same user object.
+  const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // let the same file be picked again
+    if (!file || !user) return;
+    if (file.size > 10 * 1024 * 1024) return setPhotoStatus('Pick a photo under 10 MB.');
+    setPhotoStatus('Uploading...');
+    try {
+      await user.setProfileImage({ file });
+      await user.reload();
+      setPhotoStatus('Photo updated.');
+    } catch {
+      setPhotoStatus("Couldn't upload that photo. Try a JPG or PNG.");
+    }
+  };
 
   const triggerHaptic = () => {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -100,6 +117,14 @@ export function Settings() {
       <motion.div variants={itemVariants}>
         <Card variant="elevated" padding="md">
           <h2 className="settings-page__section-title">Profile</h2>
+          <div className="settings-page__photo">
+            {user?.imageUrl && <img src={user.imageUrl} alt="Your profile" />}
+            <label className="settings-page__photo-button">
+              Change photo
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handlePhoto} />
+            </label>
+            <span role="status" className="text-muted">{photoStatus}</span>
+          </div>
           <div className="settings-page__field">
             <label className="settings-page__label" htmlFor="settings-name">Name</label>
             <input

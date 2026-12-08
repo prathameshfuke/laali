@@ -9,6 +9,7 @@ import { motion, type Variants } from 'framer-motion';
 import { Card } from '@/components/ui/Card';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { useCycleStore } from '@/stores/cycleStore';
+import { addDays, symptomTiming, today } from '@/services/CycleEngine';
 import './Insights.css';
 
 const statsContainerVariants: Variants = {
@@ -32,7 +33,18 @@ const statItemVariants: Variants = {
 };
 
 export function Insights() {
-  const { cycles, insights, prediction, phaseInfo } = useCycleStore();
+  const { cycles, insights, prediction, phaseInfo, logs } = useCycleStore();
+  const timing = symptomTiming(logs, cycles);
+  const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const upcoming: [string, string][] = prediction ? ([
+    ['Fertile window', prediction.fertileWindowStart, prediction.fertileWindowEnd],
+    ['Ovulation', prediction.ovulationDate],
+    ['Next period', prediction.nextPeriodStart],
+    ['Period after', addDays(prediction.nextPeriodStart, prediction.predictedCycleLength)],
+    ['And after that', addDays(prediction.nextPeriodStart, prediction.predictedCycleLength * 2)],
+  ] as [string, string, string?][])
+    .filter(([, start, end]) => (end ?? start) >= today())
+    .map(([label, start, end]) => [label, end ? `${shortDate(start)} to ${shortDate(end)}` : shortDate(start)]) : [];
   const [view, setView] = useState<'insights' | 'learn'>('insights');
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -189,54 +201,66 @@ export function Insights() {
         <LearnHub />
       ) : (
         <>
-          {!hasEnoughData ? (
-            <motion.div className="insights-page__empty"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <motion.div variants={statItemVariants}>
-                <Card variant="outlined" padding="md">
-                  <div className="insights-page__digest"><div><span className="insights-page__eyebrow">This week</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
-                </Card>
-              </motion.div>
-
-              <motion.div variants={statItemVariants}>
-                <Card variant="elevated" padding="md">
-                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">Cycle regularity</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
-                </Card>
-              </motion.div>
-
-              <div className="insights-page__stats insights-page__stats--insight-cards">
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
-                <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Prediction confidence</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
-              </div>
-              <MascotDisplay state="neutral" size="lg" showLabel={false} />
-              <h2>Not enough data yet</h2>
-              <p className="text-muted">
-                Log at least 2 complete cycles to see trends and insights.
-                {cycles.length > 0 && ` You are on cycle #${cycles.length}.`}
-              </p>
-            </motion.div>
-          ) : (
-            <motion.div className="insights-page__content"
-              variants={statsContainerVariants}
-              initial="hidden"
-              animate="show"
-            >
+          <motion.div className="insights-page__content"
+            variants={statsContainerVariants}
+            initial="hidden"
+            animate="show"
+          >
               <motion.div variants={statItemVariants}>
                 <Card variant="outlined" padding="md">
                   <div className="insights-page__digest"><div><span className="insights-page__eyebrow">This week</span><h2>{insights.weeklyDaysLogged} of 7 days logged</h2><p>{insights.weeklyDaysLogged >= 5 ? 'A strong record for spotting what is normal for you.' : 'A few small check-ins can make your next insight clearer.'}</p></div><MascotDisplay state={insights.weeklyDaysLogged >= 5 ? 'celebratory' : 'neutral'} size="sm" /></div>
                 </Card>
               </motion.div>
               <motion.div variants={statItemVariants}>
-                <Card variant="elevated" padding="md">
-                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">Cycle regularity</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div><strong>{insights.regularityScore || '—'}<small>{insights.regularityScore ? '/100' : ''}</small></strong></div>
+                <Card variant="outlined" padding="md">
+                  <div className="insights-page__regularity"><div><span className="insights-page__eyebrow">Cycle regularity</span><h2>{insights.regularityLabel}</h2><p>{insights.regularityLabel === 'Building history' ? 'Six completed cycles give this score its clearest picture.' : 'Based on the variation in your latest six cycles.'}</p></div>{insights.regularityScore && insights.regularityLabel !== 'Building history' ? <strong>{insights.regularityScore}<small>/100</small></strong> : null}</div>
                 </Card>
               </motion.div>
               <div className="insights-page__stats insights-page__stats--insight-cards">
                 <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">This cycle</span><strong className="insights-page__insight-value">{insights.currentCycleDeviation === null ? '—' : insights.currentCycleDeviation > 0 ? `${insights.currentCycleDeviation} day${insights.currentCycleDeviation === 1 ? '' : 's'} over` : `Day ${phaseInfo.dayInCycle}`}</strong><p className="text-muted">{(insights.currentCycleDeviation ?? 0) > 0 ? 'past your usual cycle length' : `of about ${insights.averageCycleLength}`}</p></Card></motion.div>
                 <motion.div variants={statItemVariants}><Card variant="outlined" padding="md"><span className="insights-page__eyebrow">Prediction confidence</span><strong className="insights-page__insight-value">{prediction ? `${Math.round(prediction.confidence * 100)}%` : '—'}</strong><p className="text-muted">{insights.ovulationConfidenceReason}</p></Card></motion.div>
               </div>
+              {upcoming.length > 0 && (
+                <motion.div variants={statItemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <h2 className="insights-page__chart-title">Coming up</h2>
+                    <dl className="insights-page__rows">
+                      {upcoming.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                    </dl>
+                    <p className="insights-page__fine">Estimates only. Do not rely on them for contraception.</p>
+                  </Card>
+                </motion.div>
+              )}
+              {cycles.length > 0 && (
+                <motion.div variants={statItemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <h2 className="insights-page__chart-title">Cycle history</h2>
+                    <dl className="insights-page__rows">
+                      {cycles.slice(-6).reverse().map((c) => (
+                        <div key={c.startDate}>
+                          <dt>{shortDate(c.startDate)}</dt>
+                          <dd>{c.periodLength}-day period · {c.cycleLength ? `${c.cycleLength}-day cycle` : 'current'}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </Card>
+                </motion.div>
+              )}
+              {timing.length > 0 && (
+                <motion.div variants={statItemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <h2 className="insights-page__chart-title">When things usually show up</h2>
+                    <dl className="insights-page__rows">
+                      {timing.map((t) => <div key={t.name}><dt>{t.name}</dt><dd>around day {t.day} · {t.count} times</dd></div>)}
+                    </dl>
+                  </Card>
+                </motion.div>
+              )}
+              {!hasEnoughData ? (
+                <motion.p className="insights-page__note text-muted" variants={statItemVariants}>
+                  Trends and charts appear after 2 complete cycles.
+                </motion.p>
+              ) : (<>
               {/* Stats grid */}
               <div className="insights-page__stats">
                 <motion.div variants={statItemVariants}>
@@ -360,8 +384,8 @@ export function Insights() {
                   </p>
                 </motion.div>
               )}
-            </motion.div>
-          )}
+              </>)}
+          </motion.div>
         </>
       )}
     </div>
