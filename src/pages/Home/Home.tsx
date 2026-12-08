@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/Card';
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
 import { formatDisplayDate, today } from '@/services/CycleEngine';
+import { ForYou } from '@/components/ForYou/ForYou';
 import './Home.css';
 
 const containerVariants: Variants = {
@@ -131,6 +132,10 @@ export function Home() {
         </span>
         <span className="home__today-link">Open today’s ritual</span>
       </motion.button>
+
+      <motion.div className="home__for-you" variants={itemVariants}>
+        <ForYou />
+      </motion.div>
 
       {/* Today's log card */}
       <motion.div className="home__summary" variants={itemVariants}>

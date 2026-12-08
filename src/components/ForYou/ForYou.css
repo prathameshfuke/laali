@@ -1,0 +1,7 @@
+.for-you__title { font-size: var(--font-size-body); margin-bottom: var(--space-3); }
+.for-you__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.for-you__chips button { min-height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-ink); font-size: var(--font-size-small); }
+.for-you__chips button[aria-pressed='true'] { background: var(--color-accent-rose); border-color: var(--color-accent-rose); color: #fff; }
+.for-you__text { font-size: var(--font-size-small); }
+.for-you__note { margin: var(--space-2) 0 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-phase-menstrual-bg); font-size: var(--font-size-small); overflow-wrap: anywhere; }
+.for-you__hint { margin-top: var(--space-3); font-size: var(--font-size-xs); color: var(--color-ink-muted); }
