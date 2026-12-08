@@ -1,11 +1,13 @@
 /* ===========================
    Laali Auth Modal
-   Custom Beautiful UI — Google, Apple, Email & Guest Mode
+   Custom Beautiful UI — Google and email (with password reset)
    =========================== */
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSignIn, useSignUp, useClerk } from '@clerk/react';
+// Core 2 style hooks. The default ones in @clerk/react 6 have a different API
+// (no setActive, no prepareEmailAddressVerification) and silently did nothing here.
+import { useSignIn, useSignUp } from '@clerk/react/legacy';
 import { Button } from '@/components/ui/Button';
 import { useCycleStore } from '@/stores/cycleStore';
 import './LaaliAuthModal.css';
@@ -21,23 +23,20 @@ export function LaaliAuthModal({
   onClose,
   initialMode = 'sign-in',
 }: LaaliAuthModalProps) {
-  const clerk = useClerk();
   const setAuthenticated = useCycleStore((s) => s.setAuthenticated);
 
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [pendingVerification, setPendingVerification] = useState(false);
+  // Which emailed code we're waiting for, if any.
+  const [step, setStep] = useState<'sign-up' | 'sign-in' | 'reset' | null>(null);
   const [code, setCode] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const clerkSignIn = useSignIn() as any;
-  const clerkSignUp = useSignUp() as any;
-
-  const signIn = clerkSignIn?.signIn || clerkSignIn;
-  const signUp = clerkSignUp?.signUp || clerkSignUp;
+  const { signIn, setActive, isLoaded: signInLoaded } = useSignIn();
+  const { signUp, isLoaded: signUpLoaded } = useSignUp();
 
   if (!isOpen) return null;
 
@@ -47,147 +46,91 @@ export function LaaliAuthModal({
     }
   };
 
-  const handleSignIn = async (e: React.FormEvent) => {
+  const run = async (action: () => Promise<void>) => {
+    if (!signInLoaded || !signUpLoaded) {
+      setErrorMsg('Sign-in is still loading. Please try again in a moment.');
+      return;
+    }
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setLoading(true);
+    triggerHaptic();
+    try {
+      await action();
+    } catch (err: any) {
+      setErrorMsg(err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const finish = async (sessionId: string | null) => {
+    await setActive!({ session: sessionId });
+    setAuthenticated(true);
+    onClose();
+  };
+
+  const askForCode = (next: 'sign-up' | 'sign-in' | 'reset') => {
+    setCode('');
+    setStep(next);
+    setInfoMsg('We emailed you a verification code.');
+  };
+
+  const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setErrorMsg('Please enter both email and password.');
-      return;
-    }
-    if (!signIn?.create) {
-      setErrorMsg('Authentication service is loading. Please try again in a moment.');
-      return;
-    }
-    setErrorMsg(null);
-    setLoading(true);
-    triggerHaptic();
-
-    try {
-      const result = await signIn.create({ identifier: email, password });
-
-      if (result?.status === 'complete') {
-        const activeFn = clerkSignIn?.setActive || clerk?.setActive;
-        if (activeFn) {
-          await activeFn({ session: result.createdSessionId });
-        }
-        setAuthenticated(true);
-        onClose();
-        return;
-      } else {
-        setErrorMsg('Sign in incomplete. Please check your details.');
+    run(async () => {
+      const result = await signIn!.create({ identifier: email, password });
+      if (result.status === 'complete') return finish(result.createdSessionId);
+      // Clerk asks for an emailed code on a new device or with 2-step on.
+      if (result.status === 'needs_second_factor' || (result.status as string) === 'needs_client_trust') {
+        await signIn!.prepareSecondFactor({ strategy: 'email_code' });
+        return askForCode('sign-in');
       }
-    } catch (err: any) {
-      const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Failed to sign in.';
-      setErrorMsg(message);
-    } finally {
-      setLoading(false);
-    }
+      setErrorMsg('Sign in incomplete. Try Google, or use "Forgot password".');
+    });
   };
 
-  const handleSignUp = async (e: React.FormEvent) => {
+  const handleSignUp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
-      setErrorMsg('Please provide an email and password.');
-      return;
-    }
-    if (!signUp?.create) {
-      setErrorMsg('Authentication service is loading. Please try again in a moment.');
-      return;
-    }
-    setErrorMsg(null);
-    setLoading(true);
-    triggerHaptic();
-
-    try {
-      await signUp.create({ emailAddress: email, password });
-
-      if (signUp.prepareEmailAddressVerification) {
-        await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
-        setPendingVerification(true);
-        setInfoMsg('Verification code sent to your email.');
-        return;
-      }
-    } catch (err: any) {
-      const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Failed to create account.';
-      setErrorMsg(message);
-    } finally {
-      setLoading(false);
-    }
+    run(async () => {
+      await signUp!.create({ emailAddress: email, password });
+      await signUp!.prepareEmailAddressVerification({ strategy: 'email_code' });
+      askForCode('sign-up');
+    });
   };
 
-  const handleVerify = async (e: React.FormEvent) => {
+  const handleForgotPassword = () => {
+    if (!email) {
+      setErrorMsg('Enter your email first.');
+      return;
+    }
+    run(async () => {
+      await signIn!.create({ strategy: 'reset_password_email_code', identifier: email });
+      setPassword('');
+      askForCode('reset');
+    });
+  };
+
+  const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code) {
-      setErrorMsg('Please enter the verification code.');
-      return;
-    }
-    setErrorMsg(null);
-    setLoading(true);
-    triggerHaptic();
-
-    try {
-      if (signUp?.attemptEmailAddressVerification) {
-        const completeSignUp = await signUp.attemptEmailAddressVerification({ code });
-
-        if (completeSignUp?.status === 'complete') {
-          const activeFn = clerkSignUp?.setActive || clerk?.setActive;
-          if (activeFn) {
-            await activeFn({ session: completeSignUp.createdSessionId });
-          }
-          setAuthenticated(true);
-          onClose();
-          return;
-        } else {
-          setErrorMsg('Verification incomplete. Please check the code and try again.');
-        }
-      } else {
-        setAuthenticated(true);
-        onClose();
-      }
-    } catch (err: any) {
-      const message = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Invalid verification code.';
-      setErrorMsg(message);
-    } finally {
-      setLoading(false);
-    }
+    run(async () => {
+      const result =
+        step === 'sign-up' ? await signUp!.attemptEmailAddressVerification({ code })
+        : step === 'reset' ? await signIn!.attemptFirstFactor({ strategy: 'reset_password_email_code', code, password })
+        : await signIn!.attemptSecondFactor({ strategy: 'email_code', code });
+      if (result.status === 'complete') return finish(result.createdSessionId);
+      setErrorMsg('Verification incomplete. Please check the code and try again.');
+    });
   };
 
-  const handleSocialSignIn = async (strategy: 'oauth_google' | 'oauth_apple') => {
-    setErrorMsg(null);
-    setLoading(true);
-    triggerHaptic();
-
-    try {
-      const clerkAny = clerk as any;
-      const signInAny = signIn as any;
-
-      if (clerkAny?.authenticateWithRedirect) {
-        await clerkAny.authenticateWithRedirect({
-          strategy,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        });
-      } else if (signInAny?.authenticateWithRedirect) {
-        await signInAny.authenticateWithRedirect({
-          strategy,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        });
-      } else if (clerkAny?.client?.signIn?.authenticateWithRedirect) {
-        await clerkAny.client.signIn.authenticateWithRedirect({
-          strategy,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        });
-      } else {
-        setErrorMsg('Google Sign-In is initializing. Please try again in a moment.');
-      }
-    } catch (err: any) {
-      console.error('Social sign in error:', err);
-      setErrorMsg(err?.message || 'Social sign-in failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const handleGoogle = () =>
+    run(() =>
+      signIn!.authenticateWithRedirect({
+        strategy: 'oauth_google',
+        redirectUrl: '/sso-callback',
+        redirectUrlComplete: '/',
+      })
+    );
 
   return (
     <AnimatePresence>
@@ -225,7 +168,7 @@ export function LaaliAuthModal({
           </div>
 
           {/* Tab Switcher */}
-          {!pendingVerification && (
+          {!step && (
             <div className="laali-auth-tabs">
               <motion.button
                 className={`laali-auth-tab ${mode === 'sign-in' ? 'laali-auth-tab--active' : ''}`}
@@ -247,7 +190,7 @@ export function LaaliAuthModal({
           {errorMsg && <div className="auth-error-msg">{errorMsg}</div>}
           {infoMsg && <div className="auth-info-msg">{infoMsg}</div>}
 
-          {pendingVerification ? (
+          {step ? (
             <form className="laali-auth-form" onSubmit={handleVerify}>
               <div className="form-group">
                 <label className="form-label">Verification code</label>
@@ -257,13 +200,28 @@ export function LaaliAuthModal({
                   placeholder="Enter 6-digit code"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   required
                 />
               </div>
+              {step === 'reset' && (
+                <div className="form-group">
+                  <label className="form-label">New password</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
               <Button variant="primary" fullWidth loading={loading} type="submit">
                 Verify and Continue
               </Button>
-              <Button variant="ghost" fullWidth onClick={() => setPendingVerification(false)}>
+              <Button variant="ghost" fullWidth onClick={() => { setStep(null); setErrorMsg(null); setInfoMsg(null); }}>
                 Back
               </Button>
             </form>
@@ -274,7 +232,7 @@ export function LaaliAuthModal({
                 <motion.button
                   type="button"
                   className="social-btn"
-                  onClick={() => handleSocialSignIn('oauth_google')}
+                  onClick={handleGoogle}
                   whileTap={{ scale: 0.96 }}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24">
@@ -312,9 +270,16 @@ export function LaaliAuthModal({
                     required
                   />
                 </div>
+                {/* Clerk's bot protection mounts its widget here during sign-up */}
+                <div id="clerk-captcha" />
                 <Button variant="primary" fullWidth loading={loading} type="submit" style={{ marginTop: '0.5rem' }}>
                   {mode === 'sign-in' ? 'Sign in' : 'Create account'}
                 </Button>
+                {mode === 'sign-in' && (
+                  <Button variant="ghost" fullWidth type="button" onClick={handleForgotPassword}>
+                    Forgot password?
+                  </Button>
+                )}
               </form>
 
             </>

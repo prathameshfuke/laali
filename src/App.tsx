@@ -360,6 +360,7 @@ export default function App() {
         />
         <LaaliAuthModal
           isOpen={authModalOpen}
+          key={authMode}
           initialMode={authMode}
           onClose={() => setAuthModalOpen(false)}
         />
@@ -394,6 +395,7 @@ export default function App() {
 
       <LaaliAuthModal
         isOpen={authModalOpen}
+        key={authMode}
         initialMode={authMode}
         onClose={() => setAuthModalOpen(false)}
       />
