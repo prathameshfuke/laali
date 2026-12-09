@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, symptomTiming, symptomsByPhase, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -103,3 +103,20 @@ console.log('symptom timing check passed');
   assert.deepEqual(symptomsByPhase(logs, detectCycles(logs), 28), [{ name: 'cramps', counts: { menstrual: 1, follicular: 0, ovulation: 0, luteal: 2 } }]);
 }
 console.log('symptoms by phase check passed');
+
+// Skipped cycles keep their dates but not their length, so they leave the maths.
+{
+  const logs = periodLogs(startsEvery('2026-01-01', [28, 28, 40, 28, 28]));
+  const cycles = detectCycles(logs);
+  const skipped = withoutSkipped(cycles, [cycles[2].startDate]);
+  assert.equal(skipped.length, cycles.length);
+  assert.equal(skipped[2].cycleLength, undefined);
+  assert.equal(skipped[2].startDate, cycles[2].startDate);
+  assert.equal(withoutSkipped(cycles), cycles);
+}
+// Coming up: only things due in the next few days, soonest first.
+assert.deepEqual(
+  comingUp([{ name: 'Cramps', day: 24, count: 3 }, { name: 'Acne', day: 20, count: 3 }, { name: 'Tired', day: 22, count: 4 }, { name: 'Sad', day: 10, count: 3 }], 21, 4).map(t => [t.name, t.inDays]),
+  [['Tired', 1], ['Cramps', 3]],
+);
+console.log('skip and coming-up checks passed');

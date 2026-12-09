@@ -54,15 +54,18 @@ export interface PhaseInfo {
 export const SYMPTOM_CATEGORIES = {
   physical: [
     'Cramps', 'Headache', 'Bloating', 'Fatigue', 'Backache',
-    'Tender breasts', 'Acne', 'Nausea', 'Insomnia', 'Hot flashes'
+    'Tender breasts', 'Acne', 'Nausea', 'Insomnia', 'Hot flashes',
+    'Dizziness', 'Joint pain', 'Diarrhea', 'Constipation', 'Pelvic pain', 'Chills', 'Oily skin'
   ],
   emotional: [
     'Happy', 'Energetic', 'Calm', 'Irritable', 'Anxious',
-    'Sad', 'Sensitive', 'Mood swings', 'Confident', 'Unfocused'
+    'Sad', 'Sensitive', 'Mood swings', 'Confident', 'Unfocused',
+    'Stressed', 'Restless', 'Tearful', 'Motivated'
   ],
   other: [
     'Cravings', 'Light exercise', 'Heavy exercise', 'High libido',
-    'Low libido', 'Spotting', 'Discharge'
+    'Low libido', 'Spotting', 'Discharge',
+    'Slept well', 'Slept badly', 'Low appetite'
   ]
 } as const;
 
@@ -619,4 +622,17 @@ export function symptomsByPhase(logs: Record<string, DayLog>, cycles: CyclePerio
     .map(([name, counts]) => ({ name, counts }))
     .sort((a, b) => total(b.counts) - total(a.counts))
     .slice(0, 6);
+}
+
+/** Cycles for the maths: ones the user chose to skip keep their dates but not their length. */
+export function withoutSkipped(cycles: CyclePeriod[], skipped: string[] = []): CyclePeriod[] {
+  return skipped.length ? cycles.map(c => (skipped.includes(c.startDate) ? { ...c, cycleLength: undefined } : c)) : cycles;
+}
+
+/** Symptoms or moods the user usually logs around this point in the cycle, soonest first. */
+export function comingUp(timing: { name: string; day: number; count: number }[], dayInCycle: number, within = 5): { name: string; day: number; inDays: number; count: number }[] {
+  return timing
+    .map(t => ({ ...t, inDays: t.day - dayInCycle }))
+    .filter(t => t.inDays >= 0 && t.inDays <= within)
+    .sort((a, b) => a.inDays - b.inDays);
 }

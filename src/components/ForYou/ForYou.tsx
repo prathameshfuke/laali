@@ -1,7 +1,7 @@
 /* Personal cards on Home: ask your partner for something, and hear from last cycle's you. */
 import { Card } from '@/components/ui/Card';
 import { useCycleStore } from '@/stores/cycleStore';
-import { addDays, today } from '@/services/CycleEngine';
+import { addDays, comingUp, symptomTiming, today } from '@/services/CycleEngine';
 import './ForYou.css';
 
 const NEEDS = ['A hug', 'Some quiet', 'Snacks', 'A heat pad', 'To talk', 'Help with chores'];
@@ -16,8 +16,22 @@ export function ForYou() {
   const then = thenDate && thenDate < (cycles.at(-1)?.startDate ?? '') ? logs[thenDate] : undefined;
   const felt = [...(then?.symptoms ?? []), ...(then?.moods ?? [])];
 
+  // Things she usually logs around now, from her own history.
+  const soon = comingUp(symptomTiming(logs, cycles), phaseInfo.dayInCycle, 4).slice(0, 2);
+  const when = (n: number) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
+
   return (
     <>
+      {soon.length > 0 && (
+        <Card variant="outlined" padding="md">
+          <h3 className="for-you__title">Coming up for you</h3>
+          {soon.map((s) => (
+            <p key={s.name} className="for-you__text">You often log {s.name.toLowerCase()} around day {s.day}, {when(s.inDays)}.</p>
+          ))}
+          <p className="for-you__hint">Based on your own past cycles. Only you can see it.</p>
+        </Card>
+      )}
+
       <Card variant="outlined" padding="md">
         <h3 className="for-you__title">What would help today?</h3>
         <div className="for-you__chips">

@@ -207,3 +207,9 @@
 /* Know/Care toggle: two equal halves. */
 .insights-page__tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
 .insights-page__tabs button { text-align: center; }
+
+.insights-page__skip { position: relative; margin-left: var(--space-2); min-height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-ink-muted); font-size: var(--font-size-xs); }
+.insights-page__skip[aria-pressed='true'] { background: var(--color-accent-rose); border-color: var(--color-accent-rose); color: #fff; }
+.insights-page__rows > div { align-items: center; }
+.insights-page__rows dd { text-align: right; }
+.insights-page__skip::after { content: ''; position: absolute; inset: -6px; }

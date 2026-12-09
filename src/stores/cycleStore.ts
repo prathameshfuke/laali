@@ -11,6 +11,7 @@ import {
   type Prediction,
   type PhaseInfo,
   detectCycles,
+  withoutSkipped,
   modelLengths,
   generatePrediction,
   getCurrentPhase,
@@ -37,6 +38,7 @@ export interface UserSettings {
   isAuthenticated: boolean;    // Session authentication state (persisted locally)
   ownerId?: string;            // Clerk user id this local data belongs to
   need?: { text: string; date: string }; // What would help today, shown to the partner
+  skippedCycles?: string[];    // Start dates of cycles whose length is left out of predictions and averages
   sharePhase?: boolean;        // Share phase snapshot with a paired partner (default on)
 }
 
@@ -212,7 +214,7 @@ export const useCycleStore = create<CycleState>()(
         set(state => ({
           settings: { ...state.settings, ...updates },
         }));
-        if ('cycleLength' in updates || 'periodLength' in updates) get().recalculate();
+        if ('cycleLength' in updates || 'periodLength' in updates || 'skippedCycles' in updates) get().recalculate();
       },
 
       // Set authentication state
@@ -226,12 +228,13 @@ export const useCycleStore = create<CycleState>()(
       recalculate: () => {
         const state = get();
         const cycles = detectCycles(state.logs);
+        const counted = withoutSkipped(cycles, state.settings.skippedCycles);
         const prediction = generatePrediction(
-          cycles, state.settings.cycleLength, state.logs, state.settings.periodLength,
-          askServerModel(cycles, state.settings.cycleLength, state.serverModel),
+          counted, state.settings.cycleLength, state.logs, state.settings.periodLength,
+          askServerModel(counted, state.settings.cycleLength, state.serverModel),
         );
         const phaseInfo = getCurrentPhase(cycles, prediction, today());
-        const insights = calculateInsights(cycles, state.logs);
+        const insights = calculateInsights(counted, state.logs);
 
         set({ cycles, prediction, phaseInfo, insights });
       },
