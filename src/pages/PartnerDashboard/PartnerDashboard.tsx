@@ -110,6 +110,25 @@ const PHASE_IDEAS: Record<string, { say: string; skip: string; treat: string; pl
   },
 };
 
+const PHASE_GUIDE: { id: string; name: string; length: string; body: string; feel: string; help: string }[] = [
+  { id: 'menstrual', name: 'Period (menstrual)', length: 'Usually 3 to 7 days',
+    body: 'The womb lining sheds. Hormones (estrogen and progesterone) are at their lowest.',
+    feel: 'Cramps, back ache, tiredness, headaches and lower mood are common. Some people feel relief and lighter once it starts.',
+    help: 'Offer warmth, food and rest. Take chores off their plate. Ask what they need instead of guessing.' },
+  { id: 'follicular', name: 'Follicular', length: 'From the end of the period until ovulation, often about a week',
+    body: 'Estrogen climbs as an egg matures. The womb lining starts rebuilding.',
+    feel: 'Energy, mood and focus often lift. Many feel more social, creative and ready to try new things.',
+    help: 'A good time for plans, trips and big conversations. Match their energy without over-planning for them.' },
+  { id: 'ovulation', name: 'Ovulation', length: 'The egg is released over 1 to 2 days; the fertile window is about 6 days',
+    body: 'A surge of LH releases the egg. Estrogen peaks. Pregnancy is most likely in this window.',
+    feel: 'Often peak confidence, energy and interest in closeness. Some feel a one-sided twinge, or more discharge.',
+    help: 'Great for dates and time together. If you are avoiding or planning pregnancy, talk about it openly now.' },
+  { id: 'luteal', name: 'Luteal (pre-period)', length: 'Roughly 12 to 16 days, ending when the period starts',
+    body: 'Progesterone rises, then both hormones fall sharply in the last days if there is no pregnancy.',
+    feel: 'Bloating, cravings, tender breasts, poor sleep and a shorter fuse (PMS) can build, mostly in the last 3 to 5 days.',
+    help: 'Be patient and low-key. Do not say "are you PMSing?". Keep comfort food and pads or heat packs handy.' },
+];
+
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
@@ -374,6 +393,29 @@ export function PartnerDashboard() {
                     <div><dt>A small treat</dt><dd>{ideas?.treat}</dd></div>
                     <div><dt>Time together</dt><dd>{ideas?.plan}</dd></div>
                   </dl>
+                </Card>
+              </motion.div>
+
+              <motion.div variants={itemVariants}>
+                <Card variant="outlined" padding="md">
+                  <div className="partner-dashboard__tip-header">Understand each phase</div>
+                  <div className="partner-dashboard__guide">
+                    {PHASE_GUIDE.map((g) => (
+                      <details key={g.id} open={g.id === sharedPhase}>
+                        <summary>
+                          <span className="partner-dashboard__dot" style={{ background: PHASE_COLORS[g.id] }} />
+                          {g.name}{g.id === sharedPhase && <em> · now</em>}
+                        </summary>
+                        <dl className="partner-dashboard__rows">
+                          <div><dt>How long</dt><dd>{g.length}</dd></div>
+                          <div><dt>In the body</dt><dd>{g.body}</dd></div>
+                          <div><dt>How it can feel</dt><dd>{g.feel}</dd></div>
+                          <div><dt>How you can help</dt><dd>{g.help}</dd></div>
+                        </dl>
+                      </details>
+                    ))}
+                  </div>
+                  <p className="partner-dashboard__tip-text">General guide. Everyone's cycle is different, so ask them.</p>
                 </Card>
               </motion.div>
 
