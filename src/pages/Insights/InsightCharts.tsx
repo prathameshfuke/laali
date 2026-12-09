@@ -25,6 +25,18 @@ export function InsightCharts() {
     { key: 'luteal', name: 'Luteal', from: ovulation + 2, to: total },
   ].filter((p) => p.to >= p.from);
 
+  // Average flow on each day of the period, across every logged cycle.
+  const flowByDay = Array.from({ length: 8 }, (_, i) => {
+    const levels = cycles.map((c) => FLOW_LEVEL[logs[addDays(c.startDate, i)]?.flow ?? ''] ?? 0).filter((l, j) => l > 0 && i < cycles[j].periodLength + 1);
+    return { day: i + 1, avg: levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : 0, n: levels.length };
+  });
+  const showFlow = flowByDay.filter((d) => d.n > 0).length >= 2;
+  const spanMin = insights.shortestCycle, spanMax = insights.longestCycle, spanAvg = insights.averageCycleLength;
+  const showSpan = insights.totalCycles >= 2 && spanMax > spanMin;
+  const scaleLo = Math.max(0, Math.min(spanMin, total - (prediction?.rangeDays ?? 0)) - 3);
+  const scaleHi = Math.max(spanMax, total + (prediction?.rangeDays ?? 0)) + 3;
+  const pct = (v: number) => `${((v - scaleLo) / (scaleHi - scaleLo)) * 100}%`;
+
   // Five whole weeks, Sunday first, ending with this one.
   const start = addDays(now, -getDayOfWeek(now) - 28);
   const days = Array.from({ length: 35 }, (_, i) => addDays(start, i));
@@ -122,6 +134,34 @@ export function InsightCharts() {
               </div>
             ))}
           </div>
+        </Card>
+      )}
+
+      {showFlow && (
+        <Card variant="outlined" padding="md">
+          <h2 className="insights-page__chart-title">Flow, day by day</h2>
+          <div className="bars">
+            {flowByDay.map((d) => (
+              <div key={d.day} title={`Day ${d.day}: ${d.n} cycle${d.n === 1 ? '' : 's'} logged`}>
+                <span style={{ height: `${Math.max(d.avg ? 8 : 2, (d.avg / 4) * 80)}px`, opacity: d.avg ? 1 : 0.25 }} />
+                <small>Day {d.day}</small>
+              </div>
+            ))}
+          </div>
+          <p className="insights-page__fine">Average of the flow you logged, from spotting to heavy. Taller means heavier.</p>
+        </Card>
+      )}
+
+      {showSpan && (
+        <Card variant="outlined" padding="md">
+          <h2 className="insights-page__chart-title">How much your cycle varies</h2>
+          <div className="span">
+            <i className="span__range" style={{ left: pct(spanMin), width: `calc(${pct(spanMax)} - ${pct(spanMin)})` }} />
+            {prediction && <i className="span__window" style={{ left: pct(total - prediction.rangeDays), width: `calc(${pct(total + prediction.rangeDays)} - ${pct(total - prediction.rangeDays)})` }} />}
+            <b className="span__avg" style={{ left: pct(spanAvg) }} />
+          </div>
+          <div className="span__labels"><span>{spanMin} days</span><span>average {Math.round(spanAvg)}</span><span>{spanMax} days</span></div>
+          <p className="insights-page__fine">Your shortest to longest cycle{prediction ? `. The dark bar is where the next one is most likely to land (${total - prediction.rangeDays} to ${total + prediction.rangeDays} days).` : '.'}</p>
         </Card>
       )}
 
