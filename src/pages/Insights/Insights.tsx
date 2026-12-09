@@ -9,7 +9,7 @@ import { motion, type Variants } from 'framer-motion';
 import { Card } from '@/components/ui/Card';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { useCycleStore } from '@/stores/cycleStore';
-import { addDays, symptomTiming, today } from '@/services/CycleEngine';
+import { addDays, comingUp, symptomTiming, today } from '@/services/CycleEngine';
 import { downloadReminders } from '@/services/ExportService';
 import { InsightCharts } from './InsightCharts';
 import './Insights.css';
@@ -35,8 +35,11 @@ const statItemVariants: Variants = {
 };
 
 export function Insights() {
-  const { cycles, insights, prediction, phaseInfo, logs } = useCycleStore();
+  const { cycles, insights, prediction, phaseInfo, logs, settings, updateSettings } = useCycleStore();
+  const skipped = settings.skippedCycles ?? [];
+  const toggleSkip = (start: string) => updateSettings({ skippedCycles: skipped.includes(start) ? skipped.filter((s) => s !== start) : [...skipped, start] });
   const timing = symptomTiming(logs, cycles);
+  const expect = comingUp(timing, phaseInfo.dayInCycle, 10);
   const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const upcoming: [string, string][] = prediction ? ([
     ['Fertile window', prediction.fertileWindowStart, prediction.fertileWindowEnd],
@@ -243,14 +246,33 @@ export function Insights() {
                 <motion.div variants={statItemVariants}>
                   <Card variant="outlined" padding="md">
                     <h2 className="insights-page__chart-title">Cycle history</h2>
+                    <p className="insights-page__fine">An unusual cycle, like one after illness or travel? Skip it so it doesn't skew your averages or predictions.</p>
                     <dl className="insights-page__rows">
                       {cycles.slice(-6).reverse().map((c) => (
                         <div key={c.startDate}>
                           <dt>{shortDate(c.startDate)}</dt>
-                          <dd>{c.periodLength}-day period · {c.cycleLength ? `${c.cycleLength}-day cycle` : 'current'}</dd>
+                          <dd>
+                            {c.periodLength}-day period · {c.cycleLength ? `${c.cycleLength}-day cycle` : 'current'}
+                            {c.cycleLength !== undefined && (
+                              <button type="button" className="insights-page__skip" aria-pressed={skipped.includes(c.startDate)} onClick={() => toggleSkip(c.startDate)}>
+                                {skipped.includes(c.startDate) ? 'Skipped' : 'Skip'}
+                              </button>
+                            )}
+                          </dd>
                         </div>
                       ))}
                     </dl>
+                  </Card>
+                </motion.div>
+              )}
+              {expect.length > 0 && (
+                <motion.div variants={statItemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <h2 className="insights-page__chart-title">What to expect soon</h2>
+                    <dl className="insights-page__rows">
+                      {expect.map((t) => <div key={t.name}><dt>{t.name}</dt><dd>{t.inDays === 0 ? 'usually today' : `usually in ${t.inDays} day${t.inDays === 1 ? '' : 's'}`}</dd></div>)}
+                    </dl>
+                    <p className="insights-page__fine">From what you logged in past cycles. A guide, not a promise.</p>
                   </Card>
                 </motion.div>
               )}
