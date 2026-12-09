@@ -203,3 +203,7 @@
 .heat td { height: 32px; border-radius: 6px; }
 .heat thead td { height: auto; }
 .heat thead td { width: 34%; }
+
+/* Know/Care toggle: two equal halves. */
+.insights-page__tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
+.insights-page__tabs button { text-align: center; }

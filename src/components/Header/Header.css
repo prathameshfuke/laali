@@ -48,3 +48,6 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+/* logo.png has ~18px of empty canvas on its left at this height; pull the wordmark flush with the 16px page edge, as the account pill is on the right. */
+.header-brand { margin-left: -18px; }
