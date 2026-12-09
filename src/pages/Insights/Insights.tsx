@@ -50,6 +50,8 @@ export function Insights() {
   ] as [string, string, string?][])
     .filter(([, start, end]) => (end ?? start) >= today())
     .map(([label, start, end]) => [label, end ? `${shortDate(start)} to ${shortDate(end)}` : shortDate(start)]) : [];
+  // Past its window, the date rows above vanish; say so instead of showing nothing.
+  if (phaseInfo.daysLate > 0) upcoming.unshift(['Period', `${phaseInfo.daysLate} day${phaseInfo.daysLate === 1 ? '' : 's'} later than expected`]);
   const [view, setView] = useState<'insights' | 'learn'>('insights');
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
