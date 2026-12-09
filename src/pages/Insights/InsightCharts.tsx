@@ -1,11 +1,14 @@
 /* Phase map, 5-week diary and period lengths, drawn with plain HTML and CSS. */
+import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { useCycleStore } from '@/stores/cycleStore';
-import { addDays, getDayOfWeek, today } from '@/services/CycleEngine';
+import { addDays, getDayOfWeek, symptomsByPhase, today } from '@/services/CycleEngine';
 
 const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const FLOW_LEVEL: Record<string, number> = { spotting: 1, light: 2, medium: 3, heavy: 4 };
+
+const PHASES = [['menstrual', 'Period'], ['follicular', 'Follic.'], ['ovulation', 'Ovul.'], ['luteal', 'Luteal']] as const;
 
 export function InsightCharts() {
   const { cycles, prediction, phaseInfo, logs, insights } = useCycleStore();
@@ -28,6 +31,24 @@ export function InsightCharts() {
 
   const recent = cycles.slice(-6);
   const longest = Math.max(1, ...recent.map((c) => c.periodLength));
+
+  const byPhase = symptomsByPhase(logs, cycles, total || 28, prediction?.lutealLength);
+  const most = Math.max(1, ...byPhase.flatMap((row) => Object.values(row.counts)));
+
+  const [copied, setCopied] = useState(false);
+  const shareSummary = async () => {
+    const text = [
+      `Cycle summary, ${shortDate(now)}`,
+      `Average cycle: ${insights.averageCycleLength} days. Average period: ${insights.averagePeriodLength} days.`,
+      '',
+      ...cycles.slice(-6).reverse().map((c) => `${c.startDate}: ${c.periodLength}-day period${c.cycleLength ? `, ${c.cycleLength}-day cycle` : ' (current)'}`),
+      ...(byPhase.length ? ['', `Logged most: ${byPhase.map((row) => row.name).join(', ')}`] : []),
+    ].join('\n');
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); setCopied(true); }
+    } catch { /* share sheet closed */ }
+  };
 
   const logged = Object.keys(logs).length;
   const badges = [
@@ -101,6 +122,41 @@ export function InsightCharts() {
               </div>
             ))}
           </div>
+        </Card>
+      )}
+
+      {byPhase.length > 0 && (
+        <Card variant="outlined" padding="md">
+          <h2 className="insights-page__chart-title">How you feel, by phase</h2>
+          <table className="heat">
+            <thead>
+              <tr><td />{PHASES.map(([key, name]) => <th key={key} scope="col">{name}</th>)}</tr>
+            </thead>
+            <tbody>
+              {byPhase.map((row) => (
+                <tr key={row.name}>
+                  <th scope="row">{row.name}</th>
+                  {PHASES.map(([key]) => {
+                    const share = row.counts[key] / most;
+                    return (
+                      <td key={key} style={{ background: `color-mix(in srgb, var(--color-accent-rose) ${Math.round(share * 100)}%, var(--color-bg))`, color: share > 0.5 ? '#fff' : undefined }}>
+                        {row.counts[key] || ''}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="insights-page__fine">Times logged. Darker means more often.</p>
+        </Card>
+      )}
+
+      {cycles.length > 0 && (
+        <Card variant="outlined" padding="md">
+          <h2 className="insights-page__chart-title">For your doctor</h2>
+          <p className="insights-page__fine">A short text summary of your last cycles. You choose who gets it.</p>
+          <button type="button" className="insights-page__action" onClick={shareSummary}>{copied ? 'Copied' : 'Share summary'}</button>
         </Card>
       )}
 

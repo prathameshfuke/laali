@@ -195,3 +195,11 @@
 .badges li.is-won { background: var(--color-phase-menstrual-bg); }
 .badges li:not(.is-won) img { filter: grayscale(1); opacity: 0.45; }
 .badges small { color: var(--color-ink-muted); font-size: var(--font-size-xs); }
+
+.insights-page__action { margin-top: var(--space-3); width: 100%; min-height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--color-accent-rose); color: var(--color-accent-rose); background: var(--color-bg-card); font-weight: 600; font-size: var(--font-size-small); }
+.heat { width: 100%; table-layout: fixed; border-spacing: 2px; font-size: var(--font-size-xs); text-align: center; }
+.heat thead th { font-weight: 500; color: var(--color-ink-muted); }
+.heat tbody th { text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+.heat td { height: 32px; border-radius: 6px; }
+.heat thead td { height: auto; }
+.heat thead td { width: 34%; }

@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { useCycleStore } from '@/stores/cycleStore';
 import { addDays, symptomTiming, today } from '@/services/CycleEngine';
+import { downloadReminders } from '@/services/ExportService';
 import { InsightCharts } from './InsightCharts';
 import './Insights.css';
 
@@ -230,6 +231,11 @@ export function Insights() {
                       {upcoming.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
                     </dl>
                     <p className="insights-page__fine">Estimates only. Do not rely on them for contraception.</p>
+                    {prediction && (
+                      <button type="button" className="insights-page__action" onClick={() => downloadReminders([0, 1, 2].map((i) => addDays(prediction.nextPeriodStart, i * prediction.predictedCycleLength)).filter((d) => d >= today()))}>
+                        Add reminders to calendar
+                      </button>
+                    )}
                   </Card>
                 </motion.div>
               )}
