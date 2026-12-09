@@ -10,6 +10,10 @@ interface UIState {
   activeTab: 'home' | 'calendar' | 'log' | 'insights' | 'settings' | 'today' | 'phase' | 'partner-home';
   setActiveTab: (tab: UIState['activeTab']) => void;
 
+  // Ask Laali chat
+  askOpen: boolean;
+  setAskOpen: (open: boolean) => void;
+
   // Calendar
   selectedDate: string | null;
   calendarMonth: number;  // 0-indexed
@@ -38,6 +42,9 @@ export const useUIStore = create<UIState>((set) => ({
   // Navigation
   activeTab: 'home',
   setActiveTab: (tab) => set({ activeTab: tab }),
+
+  askOpen: false,
+  setAskOpen: (open) => set({ askOpen: open }),
 
   // Calendar
   selectedDate: null,

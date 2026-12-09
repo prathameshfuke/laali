@@ -254,3 +254,8 @@
 .home__empty-cta { min-height: 44px; }
 
 .home__for-you { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; }
+
+.home__ask { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 56px; padding: var(--space-3) var(--space-5); border-radius: var(--radius-xl); border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-ink); text-align: left; }
+.home__ask span { display: flex; flex-direction: column; gap: 2px; }
+.home__ask small { color: var(--color-ink-muted); font-size: var(--font-size-xs); }
+.home__ask svg { color: var(--color-accent-rose); flex-shrink: 0; }

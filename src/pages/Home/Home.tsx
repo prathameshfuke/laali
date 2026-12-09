@@ -38,7 +38,7 @@ const itemVariants: Variants = {
 
 export function Home() {
   const { logs, phaseInfo, prediction, cycles, settings } = useCycleStore();
-  const { setActiveTab, setSelectedDate } = useUIStore();
+  const { setActiveTab, setSelectedDate, setAskOpen } = useUIStore();
 
   const todayStr = today();
   const todayLog = logs[todayStr];
@@ -192,6 +192,11 @@ export function Home() {
       <motion.div className="home__for-you" variants={itemVariants}>
         <ForYou />
       </motion.div>
+
+      <motion.button className="home__ask" onClick={() => { triggerHaptic(); setAskOpen(true); }} variants={itemVariants} whileTap={{ scale: 0.97 }}>
+        <span><strong>Ask Laali</strong><small>Quick answers about your cycle</small></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+      </motion.button>
 
       {/* Prediction confidence */}
       {prediction && cycles.length >= 2 && (
