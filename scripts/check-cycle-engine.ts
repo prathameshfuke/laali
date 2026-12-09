@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, regularity, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -120,3 +120,12 @@ assert.deepEqual(
   [['Tired', 1], ['Cramps', 3]],
 );
 console.log('skip and coming-up checks passed');
+
+{
+  const mk = (lens: number[]) => { let d = '2026-01-01'; return [...lens, undefined].map((l) => { const c = { startDate: d, endDate: d, periodLength: 5, cycleLength: l as number | undefined }; if (l) d = addDays(d, l); return c; }); };
+  const steady = generatePrediction(mk([28, 28, 29, 28, 28]), 28)!;
+  const wild = generatePrediction(mk([24, 35, 27, 40, 26]), 28)!;
+  if (!(wild.rangeDays > steady.rangeDays)) throw new Error('irregular cycles should widen the window');
+  if (regularity(mk([28, 28, 29, 28, 28])) !== 'steady' || regularity(mk([24, 35, 27, 40, 26])) !== 'irregular') throw new Error('regularity labels wrong');
+  console.log('range and regularity checks passed');
+}
