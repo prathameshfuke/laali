@@ -81,7 +81,7 @@ body {
   flex: 1;
   min-height: 0;
   /* bottom padding = nav height + safe area so last content isn't hidden */
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
