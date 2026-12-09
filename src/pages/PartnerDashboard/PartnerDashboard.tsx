@@ -23,6 +23,9 @@ interface SharedSnapshot {
   nextPeriodStart: string | null;
   cycleLength?: number | null;
   feeling?: string[] | null;
+  rangeDays?: number | null;
+  history?: number[];
+  regularity?: 'steady' | 'varies' | 'irregular' | null;
   updatedAt: string;
 }
 import './PartnerDashboard.css';
@@ -297,7 +300,7 @@ export function PartnerDashboard() {
                 <Card variant="outlined" padding="md">
                   <span className="partner-dashboard__tile-label">Next period</span>
                   <strong className="partner-dashboard__tile-value">
-                    {daysUntilPeriod === 0 ? 'Due now' : nextDate ?? '-'}
+                    {daysUntilPeriod === 0 ? 'Due now' : nextDate ? `${nextDate}${snapshot?.rangeDays ? ` ±${snapshot.rangeDays}d` : ''}` : '-'}
                   </strong>
                 </Card>
               </motion.div>
@@ -313,6 +316,24 @@ export function PartnerDashboard() {
                   </Card>
                 </motion.div>
               ) : null}
+
+              {snapshot?.history && snapshot.history.length >= 2 && (
+                <motion.div variants={itemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <div className="partner-dashboard__tip-header">Recent cycle lengths</div>
+                    <div className="partner-dashboard__bars" role="img" aria-label={`Last cycles in days: ${snapshot.history.join(', ')}`}>
+                      {snapshot.history.map((n, i) => (
+                        <div key={i}><b>{n}</b><span style={{ height: `${Math.max(12, (n / Math.max(...snapshot.history!)) * 80)}px` }} /></div>
+                      ))}
+                    </div>
+                    <p className="partner-dashboard__tip-text">
+                      {snapshot.regularity === 'steady' && 'Very regular, so timing is easy to predict.'}
+                      {snapshot.regularity === 'varies' && 'Varies a few days from cycle to cycle, which is normal. Dates are a guide.'}
+                      {snapshot.regularity === 'irregular' && 'Cycle length swings quite a bit, so treat dates as rough and ask how they feel.'}
+                    </p>
+                  </Card>
+                </motion.div>
+              )}
 
               {snapshot?.feeling && snapshot.feeling.length > 0 && snapshot.updatedAt === todayIso() && (
                 <motion.div variants={itemVariants}>

@@ -44,7 +44,7 @@ export function Insights() {
   const upcoming: [string, string][] = prediction ? ([
     ['Fertile window', prediction.fertileWindowStart, prediction.fertileWindowEnd],
     ['Ovulation', prediction.ovulationDate],
-    ['Next period', prediction.nextPeriodStart],
+    ['Next period', addDays(prediction.nextPeriodStart, -prediction.rangeDays), addDays(prediction.nextPeriodStart, prediction.rangeDays)],
     ['Period after', addDays(prediction.nextPeriodStart, prediction.predictedCycleLength)],
     ['And after that', addDays(prediction.nextPeriodStart, prediction.predictedCycleLength * 2)],
   ] as [string, string, string?][])

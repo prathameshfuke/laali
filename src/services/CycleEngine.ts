@@ -35,6 +35,7 @@ export interface Prediction {
   confidence: number;      // 0–1
   predictedCycleLength: number;
   predictedPeriodLength: number;
+  rangeDays: number;       // 80% window: the period lands within this many days either side of the date
   lutealLength: number;    // Days from ovulation to next period (personalised from BBT when available)
 }
 
@@ -314,6 +315,14 @@ function standardDeviation(values: number[]): number {
   return Math.sqrt(variance);
 }
 
+/** How steady the cycles are, from the spread of recent lengths. */
+export function regularity(cycles: CyclePeriod[]): 'steady' | 'varies' | 'irregular' | null {
+  const lengths = modelLengths(cycles);
+  if (lengths.length < 3) return null;
+  const sd = standardDeviation(lengths);
+  return sd <= 2 ? 'steady' : sd <= 4.5 ? 'varies' : 'irregular';
+}
+
 /** What the model sees: recent completed cycle lengths with bad logs removed. */
 export function modelLengths(cycles: CyclePeriod[]): number[] {
   return filterCycleOutliers(
@@ -373,6 +382,7 @@ export function generatePrediction(
     confidence,
     predictedCycleLength,
     predictedPeriodLength,
+    rangeDays: n >= 2 ? Math.min(7, Math.max(1, Math.round(1.28 * sd))) : 3,
     lutealLength,
   };
 }
