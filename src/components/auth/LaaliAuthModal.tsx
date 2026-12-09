@@ -58,6 +58,12 @@ export function LaaliAuthModal({
     try {
       await action();
     } catch (err: any) {
+      if (err.errors?.[0]?.code === 'form_identifier_exists') {
+        // Already has an account: send them to sign in instead of a dead end.
+        setMode('sign-in');
+        setErrorMsg('You already have a Laali account with this email. Sign in instead.');
+        return;
+      }
       setErrorMsg(err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
