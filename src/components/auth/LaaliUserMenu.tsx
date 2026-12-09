@@ -5,6 +5,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useUser, useClerk } from '@clerk/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { useCycleStore } from '@/stores/cycleStore';
 import './LaaliUserMenu.css';
@@ -69,14 +70,34 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
         ) : (
           <div className="user-avatar-circle">{initial}</div>
         )}
-        <span>{settings.name || user?.firstName || 'Account'}</span>
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.5 }}>
+        {/* The name stays tucked away until the menu opens, then slides out. */}
+        <motion.span
+          initial={false}
+          animate={{ width: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0, marginRight: isOpen ? 4 : 0 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+        >
+          {displayName}
+        </motion.span>
+        <motion.svg
+          width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+          style={{ opacity: 0.5 }}
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+        >
           <polyline points="6 9 12 15 18 9" />
-        </svg>
+        </motion.svg>
       </button>
 
+      <AnimatePresence>
       {isOpen && (
-        <div className="laali-dropdown-menu">
+        <motion.div
+          className="laali-dropdown-menu"
+          style={{ transformOrigin: 'top right' }}
+          initial={{ opacity: 0, scale: 0.92, y: -6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.94, y: -4, transition: { duration: 0.12 } }}
+          transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+        >
           <div className="dropdown-user-info">
             {user?.imageUrl ? (
               <img src={user.imageUrl} alt={displayName} className="dropdown-avatar-lg" style={{ objectFit: 'cover' }} />
@@ -84,7 +105,6 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
               <div className="dropdown-avatar-lg">{initial}</div>
             )}
             <div style={{ overflow: 'hidden' }}>
-              <div className="user-name-text">{displayName}</div>
               <div className="user-email-text">{email}</div>
             </div>
           </div>
@@ -131,8 +151,9 @@ export function LaaliUserMenu({ onOpenAuth, onOpenDoctorReport, onOpenCouplePair
             </svg>
             Sign out
           </button>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
