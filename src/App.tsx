@@ -295,6 +295,31 @@ export default function App() {
   // Share a small snapshot with a paired partner (phase only; never raw logs).
   // Kept out of syncUserProfile so a database without the shared_snapshot
   // column (migration not yet run) can't break the main profile sync.
+  // Anyone paired as a partner is a partner, whatever this device remembers.
+  // Without this, a phone that once tracked a cycle keeps the tracker screens
+  // and even writes role 'primary' over the partner's saved profile.
+  const [partnerChecked, setPartnerChecked] = useState(false);
+  useEffect(() => {
+    setPartnerChecked(false);
+    if (!isSignedIn || !user?.id || dbProfileLoading) return;
+    let cancelled = false;
+    supabase
+      .from('couple_pairings')
+      .select('status')
+      .eq('partner_id', user.id)
+      .eq('status', 'paired')
+      .limit(1)
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data?.length && useCycleStore.getState().settings.role !== 'partner') {
+          updateSettings({ role: 'partner', onboardingComplete: true });
+          SupabaseSyncService.syncUserProfile(supabase, user.id, useCycleStore.getState().settings);
+        }
+        setPartnerChecked(true);
+      }, () => !cancelled && setPartnerChecked(true));
+    return () => { cancelled = true; };
+  }, [isSignedIn, user?.id, dbProfileLoading, supabase, updateSettings]);
+
   const phaseInfo = useCycleStore((s) => s.phaseInfo);
   const prediction = useCycleStore((s) => s.prediction);
   const cycles = useCycleStore((s) => s.cycles);
@@ -305,7 +330,7 @@ export default function App() {
   const feelingKey = [...(todayLog?.moods ?? []), ...(todayLog?.symptoms ?? [])].join('|');
   const feeling = feelingKey ? feelingKey.split('|') : [];
   useEffect(() => {
-    if (!isSignedIn || !user?.id || dbProfileLoading || !settings.onboardingComplete || settings.role !== 'primary') return;
+    if (!isSignedIn || !user?.id || dbProfileLoading || !partnerChecked || !settings.onboardingComplete || settings.role !== 'primary') return;
     const snapshot = settings.sharePhase === false || cycleCount === 0 ? null : {
       phase: phaseInfo.phase,
       dayInCycle: phaseInfo.dayInCycle,
@@ -327,7 +352,7 @@ export default function App() {
       .then(({ error }) => {
         if (error) console.warn('Partner snapshot not shared:', error.message);
       });
-  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, partnerChecked, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
 
   // Recalculate predictions on mount
   useEffect(() => {
