@@ -21,6 +21,7 @@ import { Today } from '@/pages/Today/Today';
 import { PhaseGuide } from '@/pages/PhaseGuide/PhaseGuide';
 import { PartnerDashboard } from '@/pages/PartnerDashboard/PartnerDashboard';
 import { LaaliAuthModal } from '@/components/auth/LaaliAuthModal';
+import { AskLaali } from '@/components/AskLaali/AskLaali';
 import { DoctorReportModal } from '@/components/DoctorReport/DoctorReportModal';
 import { CouplePairingModal } from '@/components/CouplePairing/CouplePairingModal';
 import { useCycleStore } from '@/stores/cycleStore';
@@ -134,6 +135,7 @@ export default function App() {
   const { supabase } = useSupabaseClient();
   const { settings, logs, _hydrated, updateSettings, setAuthenticated, recalculate } = useCycleStore();
   const activeTab = useUIStore((state) => state.activeTab);
+  const askOpen = useUIStore((state) => state.askOpen);
   const setActiveTab = useUIStore((state) => state.setActiveTab);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -416,6 +418,8 @@ export default function App() {
       {isPartner ? <PartnerAppContent /> : <PrimaryAppContent />}
 
       {!hideNav && <BottomNav />}
+
+      {askOpen && !isPartner && <AskLaali />}
 
       <LaaliAuthModal
         isOpen={authModalOpen}
