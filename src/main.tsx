@@ -9,7 +9,7 @@ const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 if (!PUBLISHABLE_KEY) {
   throw new Error(
-    'Missing VITE_CLERK_PUBLISHABLE_KEY — add it to your .env file. ' +
+    'Missing VITE_CLERK_PUBLISHABLE_KEY. Add it to your .env file. ' +
     'Get your key from the Clerk Dashboard → API Keys.'
   );
 }

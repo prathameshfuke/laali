@@ -36,7 +36,7 @@ def ideas(phase, until, day, key):
         "say (words to say, no quotation marks), skip (something to avoid saying or doing), "
         "treat (a small treat), plan (something to do together), "
         "note (what they may be feeling today). "
-        "Call them 'they'. Be specific and vary it day to day. No medical advice, no sexual content."
+        "Call them 'they'. Never use em dashes. Be specific and vary it day to day. No medical advice, no sexual content."
     )
     request = urllib.request.Request(
         "https://api.groq.com/openai/v1/chat/completions",
