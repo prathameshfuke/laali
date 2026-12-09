@@ -55,7 +55,7 @@ const CARE_TIPS: Record<string, string[]> = {
     'A heating pad or warm drink can go a long way.',
   ],
   follicular: [
-    'Energy is rising — great time for plans together.',
+    'Energy is rising, a great time for plans together.',
     'They may feel more social and adventurous.',
     'Support creative or new activities today.',
   ],
@@ -65,7 +65,7 @@ const CARE_TIPS: Record<string, string[]> = {
     'Great time for meaningful conversations.',
   ],
   luteal: [
-    'Mood may shift — patience and presence help.',
+    'Mood may shift, so patience and presence help.',
     'Avoid unnecessary conflict or pressure.',
     'Small gestures of care mean a lot.',
   ],
@@ -295,7 +295,7 @@ export function PartnerDashboard() {
                 <Card variant="outlined" padding="md">
                   <span className="partner-dashboard__tile-label">Next period</span>
                   <strong className="partner-dashboard__tile-value">
-                    {daysUntilPeriod === 0 ? 'Due now' : nextDate ?? '—'}
+                    {daysUntilPeriod === 0 ? 'Due now' : nextDate ?? '-'}
                   </strong>
                 </Card>
               </motion.div>

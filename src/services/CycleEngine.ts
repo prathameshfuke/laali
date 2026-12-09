@@ -543,7 +543,7 @@ export function calculateInsights(
     regularityLabel,
     currentCycleDeviation,
     weeklyDaysLogged,
-    ovulationConfidenceReason: cycleLengths.length >= 6 ? `Based on ${cycleLengths.length} tracked cycles${recentDeviation <= 2 ? ' with a consistent pattern' : ''}.` : `Based on ${cycleLengths.length} tracked cycle${cycleLengths.length === 1 ? '' : 's'} — accuracy improves as you log more.`,
+    ovulationConfidenceReason: cycleLengths.length >= 6 ? `Based on ${cycleLengths.length} tracked cycles${recentDeviation <= 2 ? ' with a consistent pattern' : ''}.` : `Based on ${cycleLengths.length} tracked cycle${cycleLengths.length === 1 ? '' : 's'}. Accuracy improves as you log more.`,
   };
 }
 

@@ -15,7 +15,7 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 // matching how main.tsx already treats a missing Clerk key.
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   throw new Error(
-    'Missing VITE_SUPABASE_URL and/or VITE_SUPABASE_ANON_KEY — add them to your .env file ' +
+    'Missing VITE_SUPABASE_URL and/or VITE_SUPABASE_ANON_KEY. Add them to your .env file ' +
     '(or your Vercel project\'s Environment Variables). Get them from the Supabase Dashboard → Project Settings → API.'
   );
 }
