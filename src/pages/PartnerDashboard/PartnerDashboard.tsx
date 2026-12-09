@@ -21,6 +21,8 @@ interface SharedSnapshot {
   dayInCycle: number;
   daysUntilNextPeriod: number;
   nextPeriodStart: string | null;
+  cycleLength?: number | null;
+  feeling?: string[] | null;
   updatedAt: string;
 }
 import './PartnerDashboard.css';
@@ -299,6 +301,29 @@ export function PartnerDashboard() {
                   </strong>
                 </Card>
               </motion.div>
+
+              {dayInCycle !== null && snapshot?.cycleLength ? (
+                <motion.div variants={itemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <div className="partner-dashboard__tip-header">Where they are in the cycle</div>
+                    <div className="partner-dashboard__bar" role="img" aria-label={`Day ${dayInCycle} of about ${snapshot.cycleLength}`}>
+                      <span style={{ width: `${Math.min(100, (dayInCycle / snapshot.cycleLength) * 100)}%`, background: PHASE_COLORS[sharedPhase] }} />
+                    </div>
+                    <p className="partner-dashboard__tip-text">Day {dayInCycle} of about {snapshot.cycleLength}.</p>
+                  </Card>
+                </motion.div>
+              ) : null}
+
+              {snapshot?.feeling && snapshot.feeling.length > 0 && snapshot.updatedAt === todayIso() && (
+                <motion.div variants={itemVariants}>
+                  <Card variant="outlined" padding="md">
+                    <div className="partner-dashboard__tip-header">How {partnerName} says they feel today</div>
+                    <div className="partner-dashboard__chips">
+                      {snapshot.feeling.map((f) => <span key={f}>{f}</span>)}
+                    </div>
+                  </Card>
+                </motion.div>
+              )}
 
               <motion.div variants={itemVariants}>
                 <Card variant="outlined" padding="md">

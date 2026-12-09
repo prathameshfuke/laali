@@ -39,6 +39,7 @@ export interface UserSettings {
   ownerId?: string;            // Clerk user id this local data belongs to
   need?: { text: string; date: string }; // What would help today, shown to the partner
   skippedCycles?: string[];    // Start dates of cycles whose length is left out of predictions and averages
+  shareFeeling?: boolean;      // Also share today's moods and symptoms (default off)
   sharePhase?: boolean;        // Share phase snapshot with a paired partner (default on)
 }
 
