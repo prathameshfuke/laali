@@ -297,6 +297,9 @@ export default function App() {
   const phaseInfo = useCycleStore((s) => s.phaseInfo);
   const prediction = useCycleStore((s) => s.prediction);
   const cycleCount = useCycleStore((s) => s.cycles.length);
+  const todayLog = logs[new Date().toISOString().slice(0, 10)];
+  const feelingKey = [...(todayLog?.moods ?? []), ...(todayLog?.symptoms ?? [])].join('|');
+  const feeling = feelingKey ? feelingKey.split('|') : [];
   useEffect(() => {
     if (!isSignedIn || !user?.id || dbProfileLoading || !settings.onboardingComplete || settings.role !== 'primary') return;
     const snapshot = settings.sharePhase === false || cycleCount === 0 ? null : {
@@ -306,6 +309,8 @@ export default function App() {
       nextPeriodStart: prediction?.nextPeriodStart ?? null,
       updatedAt: new Date().toISOString().slice(0, 10),
       need: settings.need ?? null,
+      cycleLength: prediction?.predictedCycleLength ?? null,
+      feeling: settings.shareFeeling ? feeling : null,
     };
     supabase
       .from('user_profiles')
@@ -315,7 +320,7 @@ export default function App() {
       .then(({ error }) => {
         if (error) console.warn('Partner snapshot not shared:', error.message);
       });
-  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
 
   // Recalculate predictions on mount
   useEffect(() => {

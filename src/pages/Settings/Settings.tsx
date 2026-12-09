@@ -175,6 +175,13 @@ export function Settings() {
                 checked={settings.sharePhase !== false}
                 onChange={(v) => updateSettings({ sharePhase: v })}
               />
+              {settings.sharePhase !== false && (
+                <Toggle
+                  label="Also share how I feel today (moods and symptoms, never notes)"
+                  checked={settings.shareFeeling === true}
+                  onChange={(v) => updateSettings({ shareFeeling: v })}
+                />
+              )}
             </>
           )}
         </Card>
