@@ -81,6 +81,7 @@ body {
   flex: 1;
   min-height: 0;
   /* bottom padding = nav height + safe area so last content isn't hidden */
+  padding-top: 52px; /* room for the floating glass header */
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overflow-x: hidden;
