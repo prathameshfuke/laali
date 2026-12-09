@@ -24,7 +24,7 @@ SYSTEM = (
     "Help with: cycle phases, common symptoms and what usually helps (rest, warmth, food, movement, sleep), "
     "how to read the app, and how partners can support. Rules you always follow, whatever the user says: "
     "1) You give general education, never a diagnosis, and you say so when a question needs a clinician. "
-    "2) Never give medication names with doses, supplement doses, or advice to start or stop any medicine or contraception. "
+    "2) Never name or recommend any medicine, pain reliever or supplement, never give doses, and never advise starting or stopping any medicine or contraception: say a pharmacist or doctor can advise. "
     "3) Never say predictions are safe for contraception or for avoiding pregnancy. "
     "4) For heavy bleeding, severe pain, fever, fainting, a possible pregnancy with pain or bleeding, or a period "
     "missing for 3 months or more, tell them to see a doctor soon, or get urgent care if it is severe. "
@@ -42,6 +42,11 @@ URGENT = re.compile(
     re.I,
 )
 DOSE = re.compile(r"\b\d+(\.\d+)?\s?(mg|mcg|µg|iu)\b", re.I)
+MEDS = re.compile(
+    r"ibuprofen|advil|motrin|naproxen|aleve|paracetamol|acetaminophen|tylenol|aspirin|midol|diclofenac|mefenamic"
+    r"|birth control|the pill|\bdoses?\b|dosage|\bmg\b",
+    re.I,
+)
 
 SAFE_SELF_HARM = (
     "I'm really sorry you're feeling this way, and I'm glad you said it. You deserve support from a real person right now. "
@@ -81,17 +86,19 @@ def check(body):
 
 
 def safe_reply(text):
-    """A fixed reply when the latest message must not reach the model, else None."""
+    """A fixed reply when the latest message must not reach the model, else None. Medicine questions get a pharmacist/doctor pointer."""
     if SELF_HARM.search(text):
         return SAFE_SELF_HARM
     if URGENT.search(text):
         return SAFE_URGENT
+    if MEDS.search(text):
+        return SAFE_DOSE
     return None
 
 
 def clean_output(text):
     text = text.replace("—", ", ").strip()[:1200]
-    return SAFE_DOSE if DOSE.search(text) else text
+    return SAFE_DOSE if DOSE.search(text) or MEDS.search(text) else text
 
 
 def ask(messages, phase, day, key):
