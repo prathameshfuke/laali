@@ -117,26 +117,6 @@ export function Home() {
         />
       </motion.div>
 
-      {/* Today's summary ritual card */}
-      <motion.button
-        className="home__today-card"
-        onClick={() => { triggerHaptic(); setActiveTab('today'); }}
-        variants={itemVariants}
-        whileTap={{ scale: 0.96, y: 2 }}
-      >
-        <span className="home__today-kicker">Today, for you</span>
-        <span className="home__today-copy">
-          {phaseInfo.phase === 'menstrual' ? 'A softer pace is still a full day.' :
-          phaseInfo.phase === 'luteal' ? 'Make room for one thing that feels easier.' :
-          'Your body has its own rhythm. Let it set the tone.'}
-        </span>
-        <span className="home__today-link">Open today’s ritual</span>
-      </motion.button>
-
-      <motion.div className="home__for-you" variants={itemVariants}>
-        <ForYou />
-      </motion.div>
-
       {/* Today's log card */}
       <motion.div className="home__summary" variants={itemVariants}>
         {todayLog ? (
@@ -191,6 +171,26 @@ export function Home() {
             </div>
           </Card>
         )}
+      </motion.div>
+
+      {/* Today's summary ritual card */}
+      <motion.button
+        className="home__today-card"
+        onClick={() => { triggerHaptic(); setActiveTab('today'); }}
+        variants={itemVariants}
+        whileTap={{ scale: 0.96, y: 2 }}
+      >
+        <span className="home__today-kicker">Today, for you</span>
+        <span className="home__today-copy">
+          {phaseInfo.phase === 'menstrual' ? 'A softer pace is still a full day.' :
+          phaseInfo.phase === 'luteal' ? 'Make room for one thing that feels easier.' :
+          'Your body has its own rhythm. Let it set the tone.'}
+        </span>
+        <span className="home__today-link">Open today’s ritual</span>
+      </motion.button>
+
+      <motion.div className="home__for-you" variants={itemVariants}>
+        <ForYou />
       </motion.div>
 
       {/* Prediction confidence */}

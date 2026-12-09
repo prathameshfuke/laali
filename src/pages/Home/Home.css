@@ -67,7 +67,7 @@
 
 /* ── Summary ── */
 .home__summary {
-  padding: 0 var(--space-1);
+  width: 100%;
 }
 
 .home__today-card {
@@ -169,7 +169,7 @@
 
 /* ── Confidence ── */
 .home__confidence {
-  padding: 0 var(--space-1);
+  width: 100%;
 }
 
 .home__confidence-row {
