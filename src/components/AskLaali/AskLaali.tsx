@@ -31,10 +31,19 @@ export function AskLaali() {
     const vv = window.visualViewport;
     if (!vv || !root.current) return;
     const el = root.current;
-    const fit = () => { el.style.height = `${vv.height}px`; };
+    // iOS also scrolls the page under the keyboard: pin to the visible area
+    // and freeze the page behind so Home never shows through.
+    const fit = () => { el.style.height = `${vv.height}px`; el.style.top = `${vv.offsetTop}px`; };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     fit();
     vv.addEventListener('resize', fit);
-    return () => vv.removeEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
+      document.body.style.overflow = overflow;
+    };
   }, []);
 
   const send = async (q: string) => {

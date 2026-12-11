@@ -163,7 +163,9 @@ export function PartnerDashboard() {
   useEffect(() => {
     const onVisible = () => document.visibilityState === 'visible' && setRefresh((n) => n + 1);
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    // Also check every 20 s while open, so a new request shows up without reopening.
+    const poll = setInterval(() => document.visibilityState === 'visible' && setRefresh((n) => n + 1), 20000);
+    return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(poll); };
   }, []);
 
   useEffect(() => {

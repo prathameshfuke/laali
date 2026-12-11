@@ -8,7 +8,12 @@ const NEEDS = ['A hug', 'Some quiet', 'Snacks', 'A heat pad', 'To talk', 'Help w
 
 export function ForYou() {
   const { settings, updateSettings, cycles, logs, phaseInfo } = useCycleStore();
-  const need = settings.need?.date === today() ? settings.need.text : null;
+  // Several can be picked; stored as one comma list so the partner's app reads it as before.
+  const picked = settings.need?.date === today() ? settings.need.text.split(', ').filter(Boolean) : [];
+  const toggle = (text: string) => {
+    const next = picked.includes(text) ? picked.filter((t) => t !== text) : [...picked, text];
+    updateSettings({ need: next.length ? { text: next.join(', '), date: today() } : undefined });
+  };
 
   // Same cycle day, one cycle ago. Stays on her side; never shared.
   const previous = cycles.at(-2);
@@ -34,13 +39,14 @@ export function ForYou() {
 
       <Card variant="outlined" padding="md">
         <h3 className="for-you__title">What would help today?</h3>
+        <p className="for-you__hint">Pick as many as you like.</p>
         <div className="for-you__chips">
           {NEEDS.map((text) => (
             <button
               key={text}
               type="button"
-              aria-pressed={need === text}
-              onClick={() => updateSettings({ need: need === text ? undefined : { text, date: today() } })}
+              aria-pressed={picked.includes(text)}
+              onClick={() => toggle(text)}
             >
               {text}
             </button>
