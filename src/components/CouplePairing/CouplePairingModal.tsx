@@ -109,6 +109,8 @@ export function CouplePairingModal({ isOpen, onClose }: CouplePairingModalProps)
     }
     localStorage.setItem('laali_paired_partner_name', result.partnerName || 'Partner');
     localStorage.setItem('laali_partner_code', code.trim().toUpperCase());
+    // Entering a code is what makes someone the partner: switch views now, not at next sign-in.
+    if (storeRole !== 'partner') useCycleStore.getState().updateSettings({ role: 'partner', onboardingComplete: true });
     setStatus(result.message);
     setPaired(true);
   };
