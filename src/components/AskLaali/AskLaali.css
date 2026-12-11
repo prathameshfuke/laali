@@ -1,4 +1,4 @@
-.ask { position: absolute; top: 0; left: 0; right: 0; height: 100%; z-index: var(--z-overlay); display: flex; flex-direction: column; background: var(--color-bg); padding: env(safe-area-inset-top, 0px) 0 0; box-sizing: border-box; }
+.ask { position: fixed; top: 0; left: 0; right: 0; height: 100%; max-width: var(--max-width-app); margin: 0 auto; z-index: var(--z-overlay); display: flex; flex-direction: column; background: var(--color-bg); padding: env(safe-area-inset-top, 0px) 0 0; box-sizing: border-box; }
 .ask__header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); }
 .ask__header button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--color-bg-card); border: 1px solid var(--color-border); }
 .ask__list { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
