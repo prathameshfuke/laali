@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import {
+  repairTappedImports,
   type DayLog,
   type CyclePeriod,
   type Prediction,
@@ -227,6 +228,15 @@ export const useCycleStore = create<CycleState>()(
 
       // Recalculate derived state
       recalculate: () => {
+        const fix = repairTappedImports(get().importedCycles, get().logs);
+        if (fix.drop.length || fix.cycles !== get().importedCycles) {
+          set((st) => {
+            const logs = { ...st.logs };
+            const pending = { ...st.pending };
+            for (const d of fix.drop) { delete logs[d]; pending[d] = true; }
+            return { logs, pending, importedCycles: fix.cycles };
+          });
+        }
         const state = get();
         const cycles = detectCycles(state.logs);
         const counted = withoutSkipped(cycles, state.settings.skippedCycles);

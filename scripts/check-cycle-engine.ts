@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, regularity, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, regularity, groupPeriodTaps, repairTappedImports, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -128,4 +128,25 @@ console.log('skip and coming-up checks passed');
   if (!(wild.rangeDays > steady.rangeDays)) throw new Error('irregular cycles should widen the window');
   if (regularity(mk([28, 28, 29, 28, 28])) !== 'steady' || regularity(mk([24, 35, 27, 40, 26])) !== 'irregular') throw new Error('regularity labels wrong');
   console.log('range and regularity checks passed');
+}
+
+{
+  // Tapping all 4 bleeding days used to make a 7-day period.
+  const taps = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-11-07'];
+  const g = groupPeriodTaps(taps, 4);
+  assert.deepEqual(g.map((c) => [c.startDate, c.periodLength]), [['2026-10-05', 4], ['2026-11-07', 4]]);
+  // Repair the old fill: drop the 3 auto days after the last tap, keep a day with a note.
+  const old = taps.map((t) => ({ startDate: t, endDate: addDays(t, 3), periodLength: 4 }));
+  const logs: Record<string, DayLog> = {};
+  for (const c of old) for (let i = 0; i < 4; i++) { const d = addDays(c.startDate, i); logs[d] ??= { date: d, flow: 'medium' }; }
+  logs['2026-10-10'] = { date: '2026-10-10', flow: 'medium', notes: 'real' };
+  const fix = repairTappedImports(old, logs);
+  assert.deepEqual(fix.drop.sort(), ['2026-10-09', '2026-10-11']);
+  assert.equal(repairTappedImports(fix.cycles, logs).drop.length, 0);
+  // Period Dec 5-9, usual length 7: by Dec 11 it's over, not "day 7 of period".
+  const p = { startDate: '2026-12-05', endDate: '2026-12-09', periodLength: 5 };
+  const pred = generatePrediction([{ startDate: '2026-11-01', endDate: '2026-11-07', periodLength: 7, cycleLength: 34 }, p], 33, {}, 4)!;
+  assert.notEqual(getCurrentPhase([p], pred, '2026-12-11').phase, 'menstrual');
+  assert.equal(getCurrentPhase([{ ...p, endDate: '2026-12-10', periodLength: 6 }], pred, '2026-12-11').phase, 'menstrual');
+  console.log('tap grouping, import repair and period-end checks passed');
 }

@@ -13,7 +13,7 @@ import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Button } from '@/components/ui/Button';
 import { useCycleStore } from '@/stores/cycleStore';
 import type { UserRole, UserSettings } from '@/stores/cycleStore';
-import { addDays, formatDate, today } from '@/services/CycleEngine';
+import { addDays, formatDate, groupPeriodTaps, today } from '@/services/CycleEngine';
 import type { CyclePeriod } from '@/services/CycleEngine';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import './Onboarding.css';
@@ -164,11 +164,7 @@ export function Onboarding() {
     }
 
     if (importDates.length > 0) {
-      const cycles: CyclePeriod[] = importDates.map(startDate => ({
-        startDate,
-        endDate: addDays(startDate, periodLength - 1),
-        periodLength,
-      }));
+      const cycles: CyclePeriod[] = groupPeriodTaps(importDates, periodLength);
       importHistory(cycles);
       if (user?.id) {
         SupabaseSyncService.syncImportedCycles(supabase, user.id, cycles);
@@ -434,7 +430,7 @@ export function Onboarding() {
               <MascotDisplay state={importDates.length > 0 ? 'celebratory' : 'neutral'} size="sm" />
               <h1 className="onboarding__title">Bring your history</h1>
               <p className="onboarding__subtitle text-muted">
-                Tap the <strong>start date</strong> of each past period you remember.
+                Tap the days of each past period you remember, or just the first day of each.
                 This helps predictions be accurate from day one.
               </p>
 
