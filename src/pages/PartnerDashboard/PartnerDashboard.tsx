@@ -13,7 +13,7 @@ import { MascotDisplay } from '@/components/MascotDisplay/MascotDisplay';
 import { Card } from '@/components/ui/Card';
 import { useCycleStore } from '@/stores/cycleStore';
 import { useUIStore } from '@/stores/uiStore';
-import { addDays, daysBetween, today as todayIso } from '@/services/CycleEngine';
+import { addDays, daysBetween, phaseOnDay, today as todayIso } from '@/services/CycleEngine';
 
 interface SharedSnapshot {
   need?: { text: string; date: string } | null;
@@ -22,6 +22,8 @@ interface SharedSnapshot {
   daysUntilNextPeriod: number;
   nextPeriodStart: string | null;
   cycleLength?: number | null;
+  periodEndDay?: number | null;
+  ovulationDay?: number | null;
   feeling?: string[] | null;
   rangeDays?: number | null;
   history?: number[];
@@ -196,11 +198,14 @@ export function PartnerDashboard() {
   }, [user?.id, supabase, refresh]);
 
   const [snapshot, setSnapshot] = useState<SharedSnapshot | null>(null);
-  const sharedPhase = snapshot?.phase ?? null;
   // The snapshot is as of the day the tracker last opened the app; roll the
   // day counters forward to today.
   const daysSince = snapshot?.updatedAt ? Math.max(0, daysBetween(snapshot.updatedAt, todayIso())) : 0;
   const dayInCycle = snapshot ? snapshot.dayInCycle + daysSince : null;
+  // The saved phase is from the day it was shared: move it on with the day count.
+  const sharedPhase = snapshot && dayInCycle !== null && snapshot.periodEndDay && snapshot.ovulationDay
+    ? phaseOnDay(dayInCycle, snapshot.periodEndDay, snapshot.ovulationDay)
+    : snapshot?.phase ?? null;
   const daysUntilPeriod = snapshot ? Math.max(0, snapshot.daysUntilNextPeriod - daysSince) : null;
   const nextDate = snapshot?.nextPeriodStart
     ? new Date(`${snapshot.nextPeriodStart}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })

@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, calculateInsights, regularity, groupPeriodTaps, repairTappedImports, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, calculateInsights, phaseOnDay, regularity, groupPeriodTaps, repairTappedImports, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -163,4 +163,18 @@ console.log('skip and coming-up checks passed');
   // No completed cycle yet: the average is her own estimate, not 28.
   assert.equal(calculateInsights(detectCycles({ '2026-06-01': { date: '2026-06-01', flow: 'heavy' } }), {}, { cycleLength: 33 }).averageCycleLength, 33);
   console.log('start-only logging and prior fallback checks passed');
+}
+
+{
+  // The partner rolls the shared phase forward; it must match the tracker's own answer every day.
+  const p = { startDate: '2026-12-05', endDate: '2026-12-09', periodLength: 5 };
+  const prev = { startDate: '2026-11-02', endDate: '2026-11-05', periodLength: 4, cycleLength: 33 };
+  const pred = generatePrediction([prev, p], 33, {}, 4)!;
+  const shared = getCurrentPhase([prev, p], pred, '2026-12-11');
+  for (let i = 0; i < 30; i++) {
+    const day = addDays('2026-12-11', i);
+    const own = getCurrentPhase([prev, p], pred, day);
+    assert.equal(phaseOnDay(shared.dayInCycle + i, shared.periodEndDay!, shared.ovulationDay!), own.phase, day);
+  }
+  console.log('partner phase roll-forward check passed');
 }

@@ -48,6 +48,8 @@ export interface PhaseInfo {
   daysUntilNextPeriod: number;
   daysLate: number;        // Days past the predicted start with nothing logged
   mascotState: MascotState;
+  periodEndDay?: number;   // last cycle day counted as period (for the partner to roll forward)
+  ovulationDay?: number;
 }
 
 // ── Symptom & Mood Presets ──
@@ -518,7 +520,17 @@ export function getCurrentPhase(
     daysUntilNextPeriod,
     daysLate,
     mascotState,
+    periodEndDay: menstrualEnd,
+    ovulationDay,
   };
+}
+
+/** Phase on a given cycle day, from the boundaries getCurrentPhase shares. */
+export function phaseOnDay(day: number, periodEndDay: number, ovulationDay: number): CyclePhase {
+  if (day <= periodEndDay) return 'menstrual';
+  if (day <= ovulationDay - 1) return 'follicular';
+  if (day <= ovulationDay + 1) return 'ovulation';
+  return 'luteal';
 }
 
 // ── Mascot State Mapping ──
