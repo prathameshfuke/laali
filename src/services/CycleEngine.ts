@@ -193,6 +193,45 @@ export function detectCycles(logs: Record<string, DayLog>): CyclePeriod[] {
   return cycles;
 }
 
+/**
+ * Turn the days someone tapped in the history picker into periods. Taps within
+ * a week of a period's first tap are that period's bleeding days (people tap
+ * every day, not only the first); a lone tap gets the usual period length.
+ */
+export function groupPeriodTaps(dates: string[], periodLength: number): CyclePeriod[] {
+  const groups: string[][] = [];
+  for (const d of [...new Set(dates)].sort()) {
+    const g = groups[groups.length - 1];
+    if (g && daysBetween(g[0], d) < 7) g.push(d); else groups.push([d]);
+  }
+  return groups.map((g) => {
+    const endDate = g.length > 1 ? g[g.length - 1] : addDays(g[0], periodLength - 1);
+    return { startDate: g[0], endDate, periodLength: daysBetween(g[0], endDate) + 1 };
+  });
+}
+
+/**
+ * Older imports filled `periodLength` days after EVERY tapped day, so tapping
+ * 4 bleeding days made a 7-day period. Returns the fixed import list and the
+ * auto-filled log days to remove (only ones holding nothing but that flow).
+ */
+export function repairTappedImports(imported: CyclePeriod[], logs: Record<string, DayLog>): { cycles: CyclePeriod[]; drop: string[] } {
+  const len = imported[0]?.periodLength ?? 5;
+  const cycles = groupPeriodTaps(imported.map((c) => c.startDate), len);
+  if (cycles.length === imported.length) return { cycles: imported, drop: [] };
+  const keep = new Set(cycles.flatMap((c) => Array.from({ length: c.periodLength }, (_, i) => addDays(c.startDate, i))));
+  const drop = new Set<string>();
+  for (const c of imported) {
+    for (let i = 0; i < c.periodLength; i++) {
+      const d = addDays(c.startDate, i);
+      const log = logs[d];
+      const onlyAutoFlow = log && Object.keys(log).every((k) => k === 'date' || k === 'flow') && (log.flow === 'light' || log.flow === 'medium');
+      if (!keep.has(d) && onlyAutoFlow) drop.add(d);
+    }
+  }
+  return { cycles, drop: [...drop] };
+}
+
 // ── Prediction Engine (on-device statistical model) ──
 //
 // Small, explainable model that runs entirely on the device:
@@ -416,7 +455,11 @@ export function getCurrentPhase(
   const lastCycle = cycles[cycles.length - 1];
   const dayInCycle = daysBetween(lastCycle.startDate, currentDate) + 1;
   const cycleLength = prediction?.predictedCycleLength || 28;
-  const periodLength = Math.max(lastCycle.periodLength, prediction?.predictedPeriodLength ?? 0);
+  // Bleeding logged up to yesterday may still be going, so expect the usual
+  // length; same when only the first day was logged (many people log just
+  // that). Once someone logging day by day skips two days, it's over.
+  const ongoing = lastCycle.periodLength === 1 || daysBetween(lastCycle.endDate, currentDate) <= 1;
+  const periodLength = ongoing ? Math.max(lastCycle.periodLength, prediction?.predictedPeriodLength ?? 0) : lastCycle.periodLength;
 
   // Phase boundaries
   const menstrualEnd = periodLength;
