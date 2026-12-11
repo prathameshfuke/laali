@@ -140,6 +140,7 @@ console.log('skip and coming-up checks passed');
   const logs: Record<string, DayLog> = {};
   for (const c of old) for (let i = 0; i < 4; i++) { const d = addDays(c.startDate, i); logs[d] ??= { date: d, flow: 'medium' }; }
   logs['2026-10-10'] = { date: '2026-10-10', flow: 'medium', notes: 'real' };
+  logs['2026-10-11'] = { date: '2026-10-11', flow: 'medium', symptoms: [], moods: [] }; // as synced back from the cloud
   const fix = repairTappedImports(old, logs);
   assert.deepEqual(fix.drop.sort(), ['2026-10-09', '2026-10-11']);
   assert.equal(repairTappedImports(fix.cycles, logs).drop.length, 0);

@@ -225,7 +225,8 @@ export function repairTappedImports(imported: CyclePeriod[], logs: Record<string
     for (let i = 0; i < c.periodLength; i++) {
       const d = addDays(c.startDate, i);
       const log = logs[d];
-      const onlyAutoFlow = log && Object.keys(log).every((k) => k === 'date' || k === 'flow') && (log.flow === 'light' || log.flow === 'medium');
+      // Synced logs come back with empty lists and undefined fields, so judge by content, not keys.
+      const onlyAutoFlow = log && !log.symptoms?.length && !log.moods?.length && !log.notes && !log.bbt && !log.cervicalMucus && (log.flow === 'light' || log.flow === 'medium');
       if (!keep.has(d) && onlyAutoFlow) drop.add(d);
     }
   }

@@ -47,7 +47,7 @@ export function LogEntry() {
   useEffect(() => setSaved(false), [dateStr]);
 
   const isFuture = dateStr > today();
-  const isEmpty = !flow && symptoms.length === 0 && !notes.trim() && !bbt && !cervicalMucus;
+  const isEmpty = !flow && symptoms.length === 0 && !notes.trim() && !bbt && !cervicalMucus && !existingLog?.moods?.length;
   // The database stores temperatures below 100, and body temperature has a narrow range anyway.
   const [bbtMin, bbtMax] = settings.tempUnit === 'C' ? [34, 42] : [93, 99.9];
   const bbtInvalid = bbt !== '' && !(Number(bbt) >= bbtMin && Number(bbt) <= bbtMax) && Number(bbt) !== existingLog?.bbt;
