@@ -352,7 +352,7 @@ export default function App() {
       .then(({ error }) => {
         if (error) console.warn('Partner snapshot not shared:', error.message);
       });
-  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, partnerChecked, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, partnerChecked, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, prediction?.predictedCycleLength, prediction?.rangeDays, cycleCount, supabase]); // eslint-disable-line react-hooks/exhaustive-deps -- feeling follows feelingKey
 
   // Recalculate predictions on mount
   useEffect(() => {
