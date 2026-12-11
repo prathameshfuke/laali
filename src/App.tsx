@@ -334,6 +334,8 @@ export default function App() {
     const snapshot = settings.sharePhase === false || cycleCount === 0 ? null : {
       phase: phaseInfo.phase,
       dayInCycle: phaseInfo.dayInCycle,
+      periodEndDay: phaseInfo.periodEndDay ?? null,
+      ovulationDay: phaseInfo.ovulationDay ?? null,
       daysUntilNextPeriod: phaseInfo.daysUntilNextPeriod,
       nextPeriodStart: prediction?.nextPeriodStart ?? null,
       updatedAt: todayIso(),
@@ -352,7 +354,7 @@ export default function App() {
       .then(({ error }) => {
         if (error) console.warn('Partner snapshot not shared:', error.message);
       });
-  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, partnerChecked, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, prediction?.predictedCycleLength, prediction?.rangeDays, cycleCount, supabase]); // eslint-disable-line react-hooks/exhaustive-deps -- feeling follows feelingKey
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, partnerChecked, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.periodEndDay, phaseInfo.ovulationDay, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, prediction?.predictedCycleLength, prediction?.rangeDays, cycleCount, supabase]); // eslint-disable-line react-hooks/exhaustive-deps -- feeling follows feelingKey
 
   // Recalculate predictions on mount
   useEffect(() => {
