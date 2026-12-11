@@ -245,7 +245,7 @@ export const useCycleStore = create<CycleState>()(
           askServerModel(counted, state.settings.cycleLength, state.serverModel),
         );
         const phaseInfo = getCurrentPhase(cycles, prediction, today());
-        const insights = calculateInsights(counted, state.logs);
+        const insights = calculateInsights(counted, state.logs, state.settings);
 
         set({ cycles, prediction, phaseInfo, insights });
       },
