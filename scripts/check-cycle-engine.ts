@@ -1,6 +1,6 @@
 // Self-check for the prediction model. Run: node scripts/check-cycle-engine.ts
 import assert from 'node:assert/strict';
-import { addDays, regularity, groupPeriodTaps, repairTappedImports, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
+import { addDays, calculateInsights, regularity, groupPeriodTaps, repairTappedImports, symptomTiming, symptomsByPhase, withoutSkipped, comingUp, detectCycles, filterCycleOutliers, generatePrediction, getCurrentPhase, modelCorrection, type DayLog } from '../src/services/CycleEngine.ts';
 
 function periodLogs(starts: string[], len = 5): Record<string, DayLog> {
   const logs: Record<string, DayLog> = {};
@@ -140,6 +140,7 @@ console.log('skip and coming-up checks passed');
   const logs: Record<string, DayLog> = {};
   for (const c of old) for (let i = 0; i < 4; i++) { const d = addDays(c.startDate, i); logs[d] ??= { date: d, flow: 'medium' }; }
   logs['2026-10-10'] = { date: '2026-10-10', flow: 'medium', notes: 'real' };
+  logs['2026-10-11'] = { date: '2026-10-11', flow: 'medium', symptoms: [], moods: [] }; // as synced back from the cloud
   const fix = repairTappedImports(old, logs);
   assert.deepEqual(fix.drop.sort(), ['2026-10-09', '2026-10-11']);
   assert.equal(repairTappedImports(fix.cycles, logs).drop.length, 0);
@@ -149,4 +150,17 @@ console.log('skip and coming-up checks passed');
   assert.notEqual(getCurrentPhase([p], pred, '2026-12-11').phase, 'menstrual');
   assert.equal(getCurrentPhase([{ ...p, endDate: '2026-12-10', periodLength: 6 }], pred, '2026-12-11').phase, 'menstrual');
   console.log('tap grouping, import repair and period-end checks passed');
+}
+
+{
+  // Someone who only logs the first day: period length is unknown, use her own 4, not 1.
+  const starts = ['2026-06-01', '2026-07-04', '2026-08-06'];
+  const logs: Record<string, DayLog> = Object.fromEntries(starts.map((d) => [d, { date: d, flow: 'medium' as const }]));
+  const cycles = detectCycles(logs);
+  assert.equal(generatePrediction(cycles, 33, logs, 4)!.predictedPeriodLength, 4);
+  const ins = calculateInsights(cycles, logs, { cycleLength: 33, periodLength: 4 });
+  assert.equal(ins.averagePeriodLength, 4);
+  // No completed cycle yet: the average is her own estimate, not 28.
+  assert.equal(calculateInsights(detectCycles({ '2026-06-01': { date: '2026-06-01', flow: 'heavy' } }), {}, { cycleLength: 33 }).averageCycleLength, 33);
+  console.log('start-only logging and prior fallback checks passed');
 }

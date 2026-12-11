@@ -34,7 +34,7 @@ export function DoctorReportModal({ isOpen, onClose }: DoctorReportModalProps) {
   const cutoff = days === Infinity ? '' : addDays(today(), -days);
   const logs = Object.fromEntries(Object.entries(allLogs).filter(([date]) => date >= cutoff));
   const cycles = allCycles.filter((c) => c.startDate >= cutoff);
-  const insights = calculateInsights(cycles, logs);
+  const insights = calculateInsights(cycles, logs, settings);
   const totalLoggedDays = Object.keys(logs).length;
   const cycleCount = cycles.length;
   const hasCycleLengths = cycles.some((c) => c.cycleLength !== undefined);

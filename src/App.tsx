@@ -4,7 +4,7 @@
    =========================== */
 
 import { useState, useEffect } from 'react';
-import { modelLengths, regularity } from '@/services/CycleEngine';
+import { modelLengths, regularity, today as todayIso } from '@/services/CycleEngine';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useUser, AuthenticateWithRedirectCallback } from '@clerk/react';
 import { useSupabaseClient } from '@/hooks/useSupabaseClient';
@@ -326,7 +326,7 @@ export default function App() {
   const cycleCount = cycles.length;
   const reg = regularity(cycles);
   const cycleHistory = modelLengths(cycles).slice(-6).join(',');
-  const todayLog = logs[new Date().toISOString().slice(0, 10)];
+  const todayLog = logs[todayIso()];
   const feelingKey = [...(todayLog?.moods ?? []), ...(todayLog?.symptoms ?? [])].join('|');
   const feeling = feelingKey ? feelingKey.split('|') : [];
   useEffect(() => {
@@ -336,7 +336,7 @@ export default function App() {
       dayInCycle: phaseInfo.dayInCycle,
       daysUntilNextPeriod: phaseInfo.daysUntilNextPeriod,
       nextPeriodStart: prediction?.nextPeriodStart ?? null,
-      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedAt: todayIso(),
       need: settings.need ?? null,
       cycleLength: prediction?.predictedCycleLength ?? null,
       rangeDays: prediction?.rangeDays ?? null,
@@ -352,7 +352,7 @@ export default function App() {
       .then(({ error }) => {
         if (error) console.warn('Partner snapshot not shared:', error.message);
       });
-  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, partnerChecked, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, cycleCount, supabase]);
+  }, [isSignedIn, user?.id, dbProfileLoading, settings.role, settings.sharePhase, settings.need, settings.shareFeeling, feelingKey, cycleHistory, reg, partnerChecked, settings.onboardingComplete, phaseInfo.phase, phaseInfo.dayInCycle, phaseInfo.daysUntilNextPeriod, prediction?.nextPeriodStart, prediction?.predictedCycleLength, prediction?.rangeDays, cycleCount, supabase]); // eslint-disable-line react-hooks/exhaustive-deps -- feeling follows feelingKey
 
   // Recalculate predictions on mount
   useEffect(() => {

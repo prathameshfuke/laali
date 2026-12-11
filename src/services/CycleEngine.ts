@@ -225,7 +225,8 @@ export function repairTappedImports(imported: CyclePeriod[], logs: Record<string
     for (let i = 0; i < c.periodLength; i++) {
       const d = addDays(c.startDate, i);
       const log = logs[d];
-      const onlyAutoFlow = log && Object.keys(log).every((k) => k === 'date' || k === 'flow') && (log.flow === 'light' || log.flow === 'medium');
+      // Synced logs come back with empty lists and undefined fields, so judge by content, not keys.
+      const onlyAutoFlow = log && !log.symptoms?.length && !log.moods?.length && !log.notes && !log.bbt && !log.cervicalMucus && (log.flow === 'light' || log.flow === 'medium');
       if (!keep.has(d) && onlyAutoFlow) drop.add(d);
     }
   }
@@ -393,7 +394,8 @@ export function generatePrediction(
 
   // The latest period may still be in progress (1 day logged so far), so it
   // only counts once there's another period after it.
-  const recentPeriods = cycles.slice(0, -1).slice(-6).map(c => c.periodLength).filter(l => l >= 1 && l <= 10);
+  // A 1-day period means only the start was logged: its length is unknown, not 1.
+  const recentPeriods = cycles.slice(0, -1).slice(-6).map(c => c.periodLength).filter(l => l >= 2 && l <= 10);
   const predictedPeriodLength = recentPeriods.length
     ? Math.round(median(recentPeriods))
     : Math.max(priorPeriodLength, cycles[cycles.length - 1].periodLength);
@@ -550,18 +552,22 @@ export interface CycleInsights {
 
 export function calculateInsights(
   cycles: CyclePeriod[],
-  logs: Record<string, DayLog>
+  logs: Record<string, DayLog>,
+  prior: { cycleLength?: number; periodLength?: number } = {}
 ): CycleInsights {
   const completedCycles = cycles.filter(c => c.cycleLength !== undefined);
   const cycleLengths = completedCycles.map(c => c.cycleLength!);
-  const periodLengths = cycles.map(c => c.periodLength);
+  // Periods with a known length: not start-only (1 day) logs, and not one still under way.
+  const last = cycles[cycles.length - 1];
+  const lastOngoing = last ? daysBetween(last.endDate, today()) <= 1 : false;
+  const periodLengths = cycles.filter(c => c !== last || !lastOngoing).map(c => c.periodLength).filter(l => l >= 2 && l <= 10);
   const recentLengths = cycleLengths.slice(-6);
   const recentDeviation = recentLengths.length >= 2 ? standardDeviation(recentLengths) : 0;
   const regularityScore = recentLengths.length >= 2 ? Math.max(0, Math.round(100 - recentDeviation * 12)) : 0;
   const regularityLabel = recentLengths.length < 6 ? 'Building history' : recentDeviation <= 2 ? 'Very regular' : recentDeviation <= 5 ? 'Somewhat regular' : 'Irregular';
   const latestCycle = cycles[cycles.length - 1];
   const usual = filterCycleOutliers(cycleLengths);
-  const averageCycleLength = usual.length ? Math.round(usual.reduce((a, b) => a + b, 0) / usual.length) : 28;
+  const averageCycleLength = usual.length ? Math.round(usual.reduce((a, b) => a + b, 0) / usual.length) : (prior.cycleLength ?? 28);
   const currentCycleDeviation = latestCycle ? daysBetween(latestCycle.startDate, today()) + 1 - averageCycleLength : null;
   const weeklyDaysLogged = Array.from({ length: 7 }, (_, i) => logs[addDays(today(), -i)] ? 1 : 0).reduce<number>((a, b) => a + b, 0);
 
@@ -588,9 +594,10 @@ export function calculateInsights(
     averageCycleLength,
     averagePeriodLength: periodLengths.length > 0
       ? Math.round(periodLengths.reduce((a, b) => a + b, 0) / periodLengths.length)
-      : 5,
-    shortestCycle: cycleLengths.length > 0 ? Math.min(...cycleLengths) : 0,
-    longestCycle: cycleLengths.length > 0 ? Math.max(...cycleLengths) : 0,
+      : (prior.periodLength ?? 5),
+    // Same cleaned lengths as the average, so a missed log can't show a 60-day "longest".
+    shortestCycle: usual.length > 0 ? Math.min(...usual) : 0,
+    longestCycle: usual.length > 0 ? Math.max(...usual) : 0,
     variability: cycleLengths.length >= 2 ? Math.round(standardDeviation(cycleLengths) * 10) / 10 : 0,
     totalCycles: cycles.length,
     streakDays,
